@@ -1,0 +1,45 @@
+{
+  "token": "原样复制本轮 token",
+  "changes": [
+    {
+      "key": "C-WIPE-WASH-START",
+      "op": "add 或 change",
+      "module": "模块名，必须是配置中的 name",
+      "target": "新增留空；变更填基线需求 ID",
+      "chapter": "新增填所选模块基线文档中已有的章节号，如 1.2；变更留空",
+      "title": "需求标题，20 字以内；变更沿用原标题时可留空",
+      "text": "系统需求正文",
+      "criterion": "验收准则",
+      "why": "新增或修改依据",
+      "confidence": "高、中 或 低",
+      "attention": "提示评审人重点核对的内容；没有时写空字符串",
+      "refs": ["D01-P0008", "D01-P0009"]
+    }
+  ],
+  "questions": [
+    {
+      "key": "Q-INTL-OFF-TIMEOUT",
+      "module": "模块名；无法确定时写「待定」",
+      "question": "一个可直接回答的问题",
+      "options": "A. …；B. …（仅供参考）；无依据时写空字符串",
+      "impact": "受影响的需求及暂缓原因",
+      "refs": ["D02-R0003"]
+    }
+  ],
+  "other": [
+    {
+      "kind": "unchanged、context（分组子任务中还可用 out_of_scope）",
+      "target": "unchanged 填基线需求 ID；其他留空",
+      "why": "不进入 CR 的原因",
+      "refs": ["D01-P0001"]
+    }
+  ],
+  "resolved": [
+    {
+      "key": "上一轮 PR 编号",
+      "reason": "依据的答复或修订输入，以及处理结论",
+      "refs": ["D02-R0003"]
+    }
+  ],
+  "handoff": "本轮差异、待决事项与评审重点"
+}

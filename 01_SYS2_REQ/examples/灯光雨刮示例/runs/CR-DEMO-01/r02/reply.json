@@ -1,0 +1,189 @@
+{
+    "token":  "5f546647fd06673dda1eb406a3bc9dfd1390f3fe76c79262695ec563c4e24333",
+    "changes":  [
+                    {
+                        "key":  "C-WIPE-WASH-START",
+                        "op":  "change",
+                        "module":  "雨刮",
+                        "target":  "SYS_REQ_WIPE_003",
+                        "chapter":  "",
+                        "title":  "洗涤喷水",
+                        "text":  "当洗涤开关被持续按下 0.5 s 以上且电源模式为 ON 时，系统应启动洗涤泵喷水。",
+                        "criterion":  "电源 ON 时，分别以短于和长于 0.5 s 的时长按下洗涤开关：前者洗涤泵不启动，后者洗涤泵启动。",
+                        "why":  "CN-012-1 为洗涤泵启动增加了 0.5 s 的按下时长条件。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "D01-P0007"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-WASH-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1.2",
+                        "title":  "洗涤同步刮刷",
+                        "text":  "当洗涤泵因洗涤开关而启动时，系统应同时以低速连续刮刷，直至洗涤开关松开。",
+                        "criterion":  "电源 ON 时按下洗涤开关超过 0.5 s，洗涤泵启动期间雨刮以低速连续刮刷。",
+                        "why":  "CN-012-1 要求洗涤时同步低速刮刷，基线中无对应条目。",
+                        "confidence":  "中",
+                        "attention":  "由同一条款 CN-012-1 拆出「洗涤同步刮刷」「洗涤后刮」两条，请确认拆分粒度",
+                        "refs":  [
+                                     "D01-P0007"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-AFTER-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1.2",
+                        "title":  "洗涤后刮",
+                        "text":  "当洗涤联动刮刷期间洗涤开关松开时，系统应继续以低速刮刷 3 次后停止。",
+                        "criterion":  "洗涤联动刮刷中松开洗涤开关，雨刮继续低速完成 3 次刮刷后回到停止位。",
+                        "why":  "CN-012-1 的后刮要求；与洗涤同步刮刷拆为两条，以便分别验证。",
+                        "confidence":  "中",
+                        "attention":  "由同一条款 CN-012-1 拆出「洗涤同步刮刷」「洗涤后刮」两条，请确认拆分粒度",
+                        "refs":  [
+                                     "D01-P0007"
+                                 ]
+                    },
+                    {
+                        "key":  "C-EXTL-OPEN-TIME",
+                        "op":  "change",
+                        "module":  "外灯",
+                        "target":  "SYS_REQ_EXTL_002",
+                        "chapter":  "",
+                        "title":  "近光灯开路诊断",
+                        "text":  "当近光灯驱动回路开路持续 200 ms 时，系统应判定近光灯开路故障，并请求仪表点亮灯光故障指示灯。",
+                        "criterion":  "分别注入持续时间短于和长于 200 ms 的近光灯开路：前者不判定故障，后者判定故障并请求点亮灯光故障指示灯。",
+                        "why":  "CN-012-2 将开路故障判定时间由 100 ms 调整为 200 ms；客户邮件确认其余处理不变。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "D01-P0008",
+                                     "D03-L0004"
+                                 ]
+                    },
+                    {
+                        "key":  "C-INTL-OFF-ON",
+                        "op":  "change",
+                        "module":  "内灯",
+                        "target":  "SYS_REQ_INTL_001",
+                        "chapter":  "",
+                        "title":  "车门打开点亮顶灯",
+                        "text":  "当电源模式为 ON 或 OFF 且任一车门由关闭变为打开时，系统应点亮顶灯。",
+                        "criterion":  "分别在电源 ON 和 OFF 下打开任一车门，顶灯均点亮。",
+                        "why":  "CN-012-3 要求 OFF 模式下车门打开也点亮顶灯；自动熄灭时间已由 PR Q-INTL-OFF-TIMEOUT 明确。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "D01-P0009"
+                                 ]
+                    },
+                    {
+                        "key":  "C-INTL-OFF-TIMEOUT",
+                        "op":  "add",
+                        "module":  "内灯",
+                        "target":  "",
+                        "chapter":  "2.1",
+                        "title":  "OFF 模式顶灯自动熄灭",
+                        "text":  "当电源模式为 OFF 且顶灯因车门打开而点亮时，系统应在顶灯持续点亮 10 min 后自动熄灭顶灯。",
+                        "criterion":  "电源 OFF 下打开车门并保持打开，顶灯点亮 10 min 后熄灭。",
+                        "why":  "CN-012-3 的防亏电要求；时长依据 PR Q-INTL-OFF-TIMEOUT 的答复。",
+                        "confidence":  "高",
+                        "attention":  "10 min 来自项目方 PR 答复，客户原文未给出，建议同步取得客户书面确认",
+                        "refs":  [
+                                     "D01-P0009"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-INTERVAL",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1.1",
+                        "title":  "间歇刮刷",
+                        "text":  "当雨刮开关处于间歇档且电源模式为 ON 时，系统应按间歇旋钮档位执行间歇刮刷，间歇时间为：1 档 8 s、2 档 6 s、3 档 4 s、4 档 2 s。",
+                        "criterion":  "电源 ON、雨刮开关置间歇档，依次将间歇旋钮置 1–4 档，测得间歇时间分别为 8 s、6 s、4 s、2 s。",
+                        "why":  "CN-013-1 新增间歇档；各档时间依据 PR Q-WIPE-INTERVAL 的答复。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "D02-R0002"
+                                 ]
+                    }
+                ],
+    "questions":  [
+
+                  ],
+    "other":  [
+                  {
+                      "kind":  "context",
+                      "target":  "",
+                      "why":  "通知标题、版本、背景、章节标题和表格表头，没有独立的系统行为。",
+                      "refs":  [
+                                   "D01-P0001",
+                                   "D01-P0002",
+                                   "D01-P0003",
+                                   "D01-P0004",
+                                   "D01-P0005",
+                                   "D01-P0006"
+                               ]
+                  },
+                  {
+                      "kind":  "context",
+                      "target":  "",
+                      "why":  "章节标题及「未列出的功能保持不变」的声明；据此不删除、不修改其他基线条目。",
+                      "refs":  [
+                                   "D01-P0010",
+                                   "D01-P0011"
+                               ]
+                  },
+                  {
+                      "kind":  "context",
+                      "target":  "",
+                      "why":  "变更清单表头。",
+                      "refs":  [
+                                   "D02-R0001"
+                               ]
+                  },
+                  {
+                      "kind":  "unchanged",
+                      "target":  "SYS_REQ_EXTL_001",
+                      "why":  "CN-013-2 确认近光灯点亮条件保持现状，与 SYS_REQ_EXTL_001 一致。",
+                      "refs":  [
+                                   "D02-R0003"
+                               ]
+                  },
+                  {
+                      "kind":  "context",
+                      "target":  "",
+                      "why":  "客户邮件的主题、称呼、发布计划与联系人，没有独立的系统行为。",
+                      "refs":  [
+                                   "D03-L0001",
+                                   "D03-L0002",
+                                   "D03-L0003",
+                                   "D03-L0005"
+                               ]
+                  }
+              ],
+    "resolved":  [
+                     {
+                         "key":  "Q-INTL-OFF-TIMEOUT",
+                         "reason":  "项目方答复选择 A（10 min），据此变更 SYS_REQ_INTL_001 并新增 OFF 模式顶灯自动熄灭需求。",
+                         "refs":  [
+                                      "D01-P0009"
+                                  ]
+                     },
+                     {
+                         "key":  "Q-WIPE-INTERVAL",
+                         "reason":  "项目方答复给出 4 档间歇时间，据此新增间歇刮刷需求。",
+                         "refs":  [
+                                      "D02-R0002"
+                                  ]
+                     }
+                 ],
+    "handoff":  "两项 PR 均已依据项目方答复关闭。本轮 CR 共 7 条：在上一轮 4 条的基础上，变更 SYS_REQ_INTL_001，新增 OFF 模式顶灯自动熄灭与间歇刮刷 2 条。无未决问题；建议重点核对 2 条置信度为中的洗涤联动拆分，以及来自 PR 答复的 10 min 参数。"
+}
