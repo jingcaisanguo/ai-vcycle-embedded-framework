@@ -1,5 +1,5 @@
 {
-    "tool":  "SYS2-v5",
+    "tool":  "SYS2-v7",
     "project":  {
                     "project":  "ZCU 车身域控（教学示例）",
                     "variant":  "LAB-A",
@@ -311,6 +311,9 @@
                              "sha256":  "e8db832e2c2414df6ee049dac9c0b1cd7dfc3d5ef7446d4b866fd691bdfecb5c"
                          }
                      ],
+    "reserved":  [
+
+                 ],
     "previous_register":  {
                               "case":  "CR-DEMO-01",
                               "run":  "r01",

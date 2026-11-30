@@ -21,8 +21,8 @@ function NewWs($customerDir){
     Get-ChildItem -LiteralPath (Join-Path $ws 'prompts\project') -File|Where-Object Name -ne '.gitkeep'|ForEach-Object {[IO.File]::Delete($_.FullName)}
     Copy-Item -Path (Join-Path $ex 'prompts\project\*') -Destination (Join-Path $ws 'prompts\project')
     Copy-Item -LiteralPath (Join-Path $ex 'config') -Destination $ws -Recurse
-    [void][IO.Directory]::CreateDirectory((Join-Path $ws 'input\customer'))
-    Copy-Item -Path (Join-Path $customerDir '*') -Destination (Join-Path $ws 'input\customer')
+    [void][IO.Directory]::CreateDirectory((Join-Path $ws 'input\CR-DEMO-01'))
+    Copy-Item -Path (Join-Path $customerDir '*') -Destination (Join-Path $ws 'input\CR-DEMO-01')
     # 示例配置的 baseline_dir 为相对路径，在临时目录中按同样的相对位置放置基线文档
     $wsb=Join-Path $ws 'examples\灯光雨刮示例';[void][IO.Directory]::CreateDirectory($wsb)
     Copy-Item -LiteralPath (Join-Path $ex 'baseline') -Destination $wsb -Recurse
@@ -136,10 +136,20 @@ try{
     }
 
     # 1. 人工方式重放示例（续跑方式 A：在 PR 表填答复）及常见错误拦截；基线带项目自定义列 G，合入时应原样保留
-    $ws=NewWs (Join-Path $ex 'input\customer');$t=Tool $ws
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
     foreach($n in '灯光_系统需求.xlsx','雨刮_系统需求.xlsx'){EditSheet (BaseFile $ws $n) '系统需求' {param($r)foreach($x in $r){if($x['C']){$x['G']='QM'}}}}
+    # 其他 CR 的资料放在各自目录中，不应混入本 CR
+    $od=Join-Path $ws 'input\CR-OTHER';[void][IO.Directory]::CreateDirectory($od);[IO.File]::WriteAllText((Join-Path $od '其他CR.txt'),'其他 CR 的资料',$enc)
     $o=@(& $t run -Case $case) -join "`n"
     Check ($o -like '*人工方式*task.md*') 'manual 模式下 run 应生成任务包并提示人工方式'
+    Check (@((LoadJson (Join-Path (RunDir $ws 'r01') 'meta\snapshot.json')).sources).Count -eq 19) '只应读取本 CR 目录 input\CR-DEMO-01 中的资料'
+    # 发给 AI 的输入数据：紧凑、可解析，不含文件指纹等无关字段
+    $task=[IO.File]::ReadAllText((Join-Path (RunDir $ws 'r01') 'task.md'),$enc)
+    $jt=[regex]::Match($task,'## 输入数据[\s\S]*?```json\r?\n([\s\S]*?)\r?\n```\s*$').Groups[1].Value
+    $view=ConvertFrom-Json $jt
+    Check (@($view.sources).Count -eq 19 -and @($view.baseline).Count -eq 7 -and $jt -notmatch 'sha256|"row"|baseline_dir|reserved') '任务中的输入数据应完整、紧凑且不含无关字段'
+    Check ($jt.Length*2 -lt [IO.File]::ReadAllText((Join-Path (RunDir $ws 'r01') 'meta\snapshot.json'),$enc).Length) '任务中的输入数据应明显小于快照'
+    Check ($task -like "*sys2.ps1 run -Case $case*") '任务开头的人工方式提示应带 CR 编号'
     MustFail {& $t export -Case $case} '请把 AI 返回的 JSON' '未保存 reply.json 就导出'
     MustFail {& $t pack -Case $case} '尚未完成' '上一轮未完成就打包'
     $src=Join-Path $exRuns 'r01\reply.json'
@@ -209,10 +219,10 @@ try{
     MustFail {& $t merge -Case $case} '已被修改' '基线在本轮之后被修改'
 
     # 2. 续跑方式 B：不填答复，直接替换为修订后的客户输入
-    $ws=NewWs (Join-Path $ex 'input\customer');$t=Tool $ws
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
     & $t pack -Case $case|Out-Null;SetReply $ws 'r01' $src $null;& $t export -Case $case|Out-Null
-    Get-ChildItem -LiteralPath (Join-Path $ws 'input\customer') -File|ForEach-Object {[IO.File]::Delete($_.FullName)}
-    Copy-Item -Path (Join-Path $ex 'input-修订后\customer\*') -Destination (Join-Path $ws 'input\customer')
+    Get-ChildItem -LiteralPath (Join-Path $ws 'input\CR-DEMO-01') -File|ForEach-Object {[IO.File]::Delete($_.FullName)}
+    Copy-Item -Path (Join-Path $ex 'input-修订后\CR-DEMO-01\*') -Destination (Join-Path $ws 'input\CR-DEMO-01')
     & $t pack -Case $case|Out-Null
     Check (LoadJson (Join-Path (RunDir $ws 'r02') 'meta\snapshot.json')).inputs_revised '未识别到输入修订'
     SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') {param($r)foreach($x in $r.resolved){$x.reason='依据修订后的客户输入（CN-012 V1.1／CN-013 V1.1）关闭。'}}
@@ -220,7 +230,7 @@ try{
     Same (CrRows (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx') @('P')) (CrRows $r2Ex @('P')) '方式 B 的第 2 轮 CR 表'
 
     # 3. 既无答复也未修订输入时，不允许关闭 PR
-    $ws=NewWs (Join-Path $ex 'input\customer');$t=Tool $ws
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
     & $t pack -Case $case|Out-Null;SetReply $ws 'r01' $src $null;& $t export -Case $case|Out-Null
     & $t pack -Case $case|Out-Null;SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') $null
     MustFail {& $t export -Case $case} '无答复且输入未修订' '无依据关闭 PR'
@@ -230,7 +240,7 @@ try{
     Same (Rows (Join-Path $root 'templates\PR表_模板.xlsx') 'PR') @((Rows $p1Ex 'PR')[0]) 'PR 表模板表头'
 
     # 5. 基线放在固定位置（绝对路径）：空白模板可直接使用；文档缺失时报错；文档正被其他程序打开时仍可读取
-    $ws=NewWs (Join-Path $ex 'input\customer');$t=Tool $ws
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
     $fixed=Join-Path $tmp '需求库\SYS';[void][IO.Directory]::CreateDirectory($fixed)
     foreach($n in '灯光_系统需求.xlsx','雨刮_系统需求.xlsx'){[IO.File]::Copy((Join-Path $root 'templates\系统需求基线_模板.xlsx'),(Join-Path $fixed $n),$true)}
     SetConfig $ws {param($c)$c.baseline_dir=$fixed}
@@ -243,7 +253,7 @@ try{
     MustFail {& $t pack -Case $case} '找不到模块「雨刮」的基线文档' '基线文档缺失'
 
     # 5b. 基线标准格式的结构检查
-    $ws=NewWs (Join-Path $ex 'input\customer');$t=Tool $ws
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
     function Restore{Copy-Item -Path (Join-Path $ex 'baseline\*') -Destination (Join-Path $ws 'examples\灯光雨刮示例\baseline') -Force}
     EditSheet (BaseFile $ws '雨刮_系统需求.xlsx') '系统需求' {param($r)$r[5]['A']='1.1'}
     MustFail {& $t pack -Case $case} '上方最近的章节标题行' '需求行章节号与所在章节不一致'
@@ -256,6 +266,22 @@ try{
     Restore;$f=BaseFile $ws '雨刮_系统需求.xlsx';[IO.File]::Delete($f);WriteBook $f '系统需求' @('需求ID','需求内容') @(20,40) @()
     MustFail {& $t pack -Case $case} '不是标准格式' '基线表头不是标准格式'
     Check (!(Test-Path -LiteralPath (Join-Path $ws 'runs'))) '基线格式错误时不应生成轮次'
+
+    # 5c. 并行 CR 的需求 ID：其他 CR 已分配的候选 ID 被预留；本 CR 的 ID 被其他 CR 合入占用后，续轮自动改分配并注明
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
+    $od=Join-Path $ws 'runs\CR-OTHER\r01\meta';[void][IO.Directory]::CreateDirectory($od)
+    PutText (Join-Path $od 'register.json') (JsonText ([ordered]@{case='CR-OTHER';run='r01';allocations=@([ordered]@{key='K-OTHER';id='SYS_REQ_WIPE_004';module='雨刮'})}))
+    & $t pack -Case $case|Out-Null;SetReply $ws 'r01' $src $null;& $t export -Case $case|Out-Null
+    $ids=@(ReadSheets (Join-Path (RunDir $ws 'r01') 'CR_CR-DEMO-01_r01.xlsx') 'CR'|ForEach-Object {[string]$_.cells['I']})
+    Check (($ids -contains 'SYS_REQ_WIPE_005') -and ($ids -contains 'SYS_REQ_WIPE_006') -and ($ids -notcontains 'SYS_REQ_WIPE_004')) "应跳过其他 CR 已分配的 SYS_REQ_WIPE_004：$($ids -join ',')"
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
+    & $t pack -Case $case|Out-Null;SetReply $ws 'r01' $src $null;& $t export -Case $case|Out-Null
+    [IO.File]::Copy($p1Ex,(Join-Path (RunDir $ws 'r01') 'PR_CR-DEMO-01_r01.xlsx'),$true)
+    EditSheet (BaseFile $ws '雨刮_系统需求.xlsx') '系统需求' {param($r)$r.Add([ordered]@{A='1.2';B='其他 CR 已合入';C='SYS_REQ_WIPE_004';D='当……时，系统应……'})}
+    & $t pack -Case $case|Out-Null;SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') $null;& $t export -Case $case|Out-Null
+    $row=@(ReadSheets (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx') 'CR'|Where-Object {$_.cells['C'] -ceq 'C-WIPE-WASH-WIPE'})[0]
+    Check ($row.cells['I'] -ceq 'SYS_REQ_WIPE_006' -and $row.cells['O'] -like '*由 SYS_REQ_WIPE_004 改为 SYS_REQ_WIPE_006*') "已被基线占用的 ID 应自动改分配并注明：$($row.cells['I']) $($row.cells['O'])"
+    Check ((Overview (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx'))['ID 调整'] -like '*SYS_REQ_WIPE_006*') '概览页应列出 ID 调整'
 
     # 6. 客户输入格式：GB18030 文本、CSV、带修订和标题样式的 Word、含公式的 Excel、不支持的格式
     $fd=Join-Path $tmp 'formats';[void][IO.Directory]::CreateDirectory($fd)
@@ -312,7 +338,7 @@ try{
     $bad=LoadJson $src;$bad.changes[0].PSObject.Properties.Remove('confidence');PutText (Join-Path $mock 'full.first.json') (JsonText $bad)
     PutText (Join-Path $mock 'mode.txt') 'flaky'
     function UseApi($ws,$split){SetConfig $ws {param($c)$c.ai.mode='api';$c.ai.url=$url;$c.ai.model='mock-model';$c.ai.api_key_env='SYS2_SELFTEST_KEY';$c.ai.proxy='none';$c.ai.timeout_sec=60;$c.ai.split=$split}}
-    $ws=NewWs (Join-Path $ex 'input\customer');$t=Tool $ws;UseApi $ws 'never'
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws;UseApi $ws 'never'
     & $t pack -Case $case|Out-Null
     & $t run -Case $case|Out-Null
     $a=RunDir $ws 'r01'
@@ -334,7 +360,7 @@ try{
     $allRefs=@((LoadJson (Join-Path $exRuns 'r01\meta\snapshot.json')).sources|ForEach-Object ref)
     PutText (Join-Path $mock 'part-light.json') (PartReply (LoadJson $src) $allRefs @('外灯','内灯') $true @('D03-L0005') $null)
     PutText (Join-Path $mock 'part-wipe.json') (PartReply (LoadJson $src) $allRefs @('雨刮') $false @() $null)
-    $ws=NewWs (Join-Path $ex 'input\customer');$t=Tool $ws;UseApi $ws 'auto'
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws;UseApi $ws 'auto'
     & $t run -Case $case|Out-Null
     $a=RunDir $ws 'r01'
     Same (Rows (Join-Path $a 'CR_CR-DEMO-01_r01.xlsx') 'CR') (Rows $r1Ex 'CR') '分组方式第 1 轮 CR 表'
@@ -355,9 +381,9 @@ try{
     Same (CrRows (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx')) (CrRows $r2Ex) '分组方式第 2 轮 CR 表'
     Check (!(Test-Path -LiteralPath (Join-Path (RunDir $ws 'r02') 'PR_CR-DEMO-01_r02.xlsx'))) '分组方式第 2 轮不应再有未决 PR'
 
-    # 9. VS Code Copilot 技能文件：名称与目录一致、符合命名规则，说明不超长，引用的文档存在
-    $sk=Join-Path $root '.github\skills\sys2-req\SKILL.md'
-    Check (Test-Path -LiteralPath $sk) '缺少技能文件 .github\skills\sys2-req\SKILL.md'
+    # 9. VS Code Copilot 技能文件（在仓库根目录 .github\skills 下；只复制了本步骤目录时跳过）：名称与目录一致、符合命名规则，说明不超长，引用的文档存在
+    $sk=Join-Path (Split-Path $root -Parent) '.github\skills\sys2-req\SKILL.md'
+    if(Test-Path -LiteralPath $sk){
     $md=[IO.File]::ReadAllText($sk,$enc)
     $fm=[regex]::Match($md,'^---\r?\n(.*?)\r?\n---','Singleline').Groups[1].Value
     $nm=[regex]::Match($fm,'(?m)^name:\s*(\S+)\s*$').Groups[1].Value
@@ -365,8 +391,9 @@ try{
     Check ($nm -ceq 'sys2-req' -and $nm -cmatch '^[a-z0-9-]{1,64}$') '技能名称须与目录名一致，且只含小写字母、数字和连字符'
     Check ($ds.Length -gt 0 -and $ds.Length -le 1024) '技能说明须为 1–1024 个字符'
     foreach($m in [regex]::Matches($md,'\]\((\.\./[^)]+)\)')){Check (Test-Path -LiteralPath (Join-Path (Split-Path $sk) $m.Groups[1].Value)) "技能文件引用的文档不存在：$($m.Groups[1].Value)"}
+    }
 
-    '自检通过：示例两轮重放一致；人工方式与 AI 接口方式（含鉴权、重试、自动修正、截断后分组、未认领内容自动提 PR、分组续跑）均可用；续跑方式 A、B 均可用；Word／Excel／CSV／文本（含 GB18030、修订、公式、图形提示）读取正确；章节与标题、置信度、漏处理来源、编造来源、未变化条目、token 不符、无依据关闭 PR 等均被拦截；基线标准格式（表头、章节层级、需求所属章节、ID 前缀）检查有效；合入生成的新版基线与示例一致，保留自定义列与其他工作表，未审核、改动工具生成的列、基线已变化、有未决 PR 时拒绝合入；基线可放在固定位置，文档被占用时仍可读取，缺失时给出提示；show 输出与 Copilot 技能文件格式正确。'
+    '自检通过：示例两轮重放一致；人工方式与 AI 接口方式（含鉴权、重试、自动修正、截断后分组、未认领内容自动提 PR、分组续跑）均可用；续跑方式 A、B 均可用；Word／Excel／CSV／文本（含 GB18030、修订、公式、图形提示）读取正确；章节与标题、置信度、漏处理来源、编造来源、未变化条目、token 不符、无依据关闭 PR 等均被拦截；基线标准格式（表头、章节层级、需求所属章节、ID 前缀）检查有效；合入生成的新版基线与示例一致，保留自定义列与其他工作表，未审核、改动工具生成的列、基线已变化、有未决 PR 时拒绝合入；基线可放在固定位置，文档被占用时仍可读取，缺失时给出提示；客户资料按 CR 分目录读取，发给 AI 的输入数据紧凑完整；并行 CR 的候选 ID 预留、被占用后自动改分配；show 输出与 Copilot 技能文件格式正确。'
 }finally{
     $env:SYS2_SELFTEST_KEY=$oldKey
     if($job){[IO.File]::WriteAllText((Join-Path $tmp 'mock\stop.txt'),'stop');$null=Wait-Job $job -Timeout 10;Remove-Job $job -Force -ErrorAction SilentlyContinue}

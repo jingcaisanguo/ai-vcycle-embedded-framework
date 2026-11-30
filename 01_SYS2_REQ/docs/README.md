@@ -14,9 +14,8 @@
 ```text
 01_SYS2_REQ/
 ├─ sys2.ps1                 唯一入口：run 一键执行、merge 生成新版基线、show 查看结果（另有 pack／export 人工方式、status 查看状态）
-├─ .github/skills/sys2-req/ VS Code Copilot 智能体的技能文件（SKILL.md）
 ├─ config/project.json      项目配置：基线文档位置、模块与需求 ID 前缀、AI 接口          ← 项目填写
-├─ input/customer/          本轮客户资料（任意数量，可含子目录）                         ← 项目放入
+├─ input/<CR编号>/          本 CR 的客户资料（每个 CR 一个目录，任意数量，可含子目录）   ← 项目放入
 ├─ prompts/
 │  ├─ common/               通用提示词与 AI 回复格式（一般不改）
 │  └─ project/              项目专用提示词（可选，自建 .md）                             ← 项目按需
@@ -29,14 +28,14 @@
 
 ## 快速开始
 
-**在 VS Code 中（推荐）**：打开 `01_SYS2_REQ` 文件夹，在 Copilot Chat 的 Agent 模式中输入 `/sys2-req CR-012 分析`，由智能体担任 AI 完成分析、校验并汇报结果（下面第 1、2 步的配置和放资料仍需先做好），详见 [08 在 VS Code 中使用 Copilot 智能体](08-在VSCode中使用Copilot智能体.md)。
+**在 VS Code 中（推荐）**：打开仓库根目录（技能文件在根目录的 `.github/skills/sys2-req/`），在 Copilot Chat 的 Agent 模式中输入 `/sys2-req CR-012 分析`，由智能体担任 AI 完成分析、校验并汇报结果（下面第 1、2 步的配置和放资料仍需先做好），详见 [08 在 VS Code 中使用 Copilot 智能体](08-在VSCode中使用Copilot智能体.md)。
 
 **在命令行中**：
 
-在 `01_SYS2_REQ` 目录打开 Windows PowerShell 5.1 或更高版本（读写 xlsx／docx 无需安装 Office）：
+在 `01_SYS2_REQ` 目录打开 Windows PowerShell（Windows 自带的 5.1；在 PowerShell 7 中运行时脚本会自动转交 5.1 执行。读写 xlsx／docx 无需安装 Office）：
 
 1. **一次性配置**：填写 `config/project.json` 中的项目信息、**基线文档所在目录**、模块与 ID 前缀；填写 `ai` 一节并把密钥放入环境变量（见 [01 项目接入配置](01-项目接入配置.md)）。
-2. **放资料**：把客户资料原样放入 `input/customer/`。
+2. **放资料**：把客户资料原样放入 `input/CR-012/`（每个 CR 一个目录）。
 3. **运行**：`.\sys2.ps1 run -Case CR-012`，得到 `runs\CR-012\r01\` 下的 CR 表（和 PR 表）。
 4. **审核**：先看 CR 表“概览”页，重点审核置信度为中、低的条目，在「评审结论」列下拉选择 采纳／修改后采纳／退回。
 5. **续跑**（有 PR 时）：在 PR 表填答复或换上客户新文件，再次运行 `.\sys2.ps1 run -Case CR-012`。

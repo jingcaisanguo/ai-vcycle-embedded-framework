@@ -14,8 +14,8 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
 
 ## 0. 定位工程与执行命令
 
-- 工程目录是同时包含 `sys2.ps1`、`config/project.json`、`prompts/common/sys2.md` 的目录（通常名为 `01_SYS2_REQ`）。本技能位于其中的 `.github/skills/sys2-req/`，即本文件向上三级。工作区中有多个工程目录时，先问用户用哪一个。
-- 所有命令在工程目录下执行（Windows PowerShell）：
+- 工程目录是同时包含 `sys2.ps1`、`config/project.json`、`prompts/common/sys2.md` 的目录，在本仓库中是 `01_SYS2_REQ/`（相对仓库根目录）。项目只复制了该目录时，在工作区中查找 `sys2.ps1` 所在目录；有多个时先问用户用哪一个。以下路径都相对工程目录。
+- 所有命令在工程目录下执行（Windows PowerShell 5.1；在 PowerShell 7 终端中运行时，脚本会自动转交 Windows PowerShell）：
 
   ```powershell
   .\sys2.ps1 <动作> -Case <CR编号>
@@ -40,7 +40,7 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
 
 1. **CR 编号**：`CR-` 开头，如 `CR-012`。用户没给时询问；可用 `status` 查看已有 CR。同一项变更沿用同一编号，脚本自动续轮。
 2. **配置**：`config/project.json` 中 `project`、`baseline_dir`、`modules` 已填写。为空时请用户按 `docs/01-项目接入配置.md` 填写，**不要自行编造**项目信息、模块或 ID 前缀。
-3. **客户资料**：新 CR 时确认本次客户资料已放入 `input/customer/`（格式、数量不限），且没有混入示例或其他项目的资料。
+3. **客户资料**：确认本 CR 的客户资料已放入 `input/<CR编号>/`（如 `input/CR-012/`，格式、数量不限，可含子目录），且没有混入示例或其他项目的资料。不同 CR 的资料放在各自目录中，互不影响。
 4. 客户资料会提交给当前使用的 AI。如用户对资料能否提交有疑问，先请其确认。
 
 ## 2. 执行分析
@@ -60,6 +60,7 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
    - 参数缺失、含糊、冲突时提 PR，不凭经验补全；
    - 续轮时，上一轮的每个 PR 要么以原编号继续列入 `questions`，要么列入 `resolved`；同一语义对象沿用上一轮的 `key`；
    - 每条 `changes` 都要给出 `confidence`（高／中／低）和 `attention`；
+   - 新增条目不要自己编需求 ID，ID 由脚本分配（会避开其他 CR 已分配的 ID）；
    - `token` 原样复制 `task.md` 中「## 本轮 token」下的 64 位值。
 3. 把回复写入 `runs/<CR>/rNN/reply.json`：文件只含一个 JSON 对象，不加说明文字，UTF-8 编码。
 4. 再次运行 `run -Case <CR>`，脚本校验并导入。
@@ -79,7 +80,7 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
 
 ## 4. 续跑（有未决 PR 时）
 
-- PR 由项目方回答：请用户在 PR 表的「项目方答复」「答复人」列作答，保存并关闭 Excel；或者把客户澄清后的新资料放入 `input/customer/`。
+- PR 由项目方回答：请用户在 PR 表的「项目方答复」「答复人」列作答，保存并关闭 Excel；或者把客户澄清后的新资料放入 `input/<CR编号>/`。
 - 用户在对话中给出答复时，提醒其填入 PR 表（答复需要留痕，答复人必填）。**不要替项目方回答 PR。**
 - 用户确认后，重新执行第 2 步。脚本会自动开始新一轮并带上答复。
 
@@ -100,5 +101,5 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
 
 ## 参考
 
-- [方法论](../../../docs/00-方法论.md)、[项目接入配置](../../../docs/01-项目接入配置.md)、[执行与续跑](../../../docs/03-执行与续跑.md)、[CR 与 PR 表说明](../../../docs/04-CR与PR表说明.md)、[固化项与标准格式](../../../docs/07-固化项与标准格式.md)、[在 VS Code 中使用](../../../docs/08-在VSCode中使用Copilot智能体.md)
-- 完整示例：`examples/灯光雨刮示例/`
+- [方法论](../../../01_SYS2_REQ/docs/00-方法论.md)、[项目接入配置](../../../01_SYS2_REQ/docs/01-项目接入配置.md)、[执行与续跑](../../../01_SYS2_REQ/docs/03-执行与续跑.md)、[CR 与 PR 表说明](../../../01_SYS2_REQ/docs/04-CR与PR表说明.md)、[固化项与标准格式](../../../01_SYS2_REQ/docs/07-固化项与标准格式.md)、[在 VS Code 中使用](../../../01_SYS2_REQ/docs/08-在VSCode中使用Copilot智能体.md)
+- 完整示例：`01_SYS2_REQ/examples/灯光雨刮示例/`

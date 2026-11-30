@@ -1,6 +1,6 @@
 # SYS.2 系统需求拆解任务｜CR-DEMO-01 r01
 
-> 人工方式：把本文件全文发送给项目批准的 AI（建议新会话），把返回的 JSON 原样保存为同目录下的 reply.json，再运行 .\sys2.ps1 run（自动导入）。
+> 人工方式：把本文件全文发送给项目批准的 AI（建议新会话），把返回的 JSON 原样保存为同目录下的 reply.json，再运行 .\sys2.ps1 run -Case CR-DEMO-01（自动导入）。
 
 ## 通用提示词（prompts/common/sys2.md）
 
@@ -139,328 +139,61 @@
 
 ## 本轮 token
 
-c6e28775b9c35602012303eb8b7dc69dbf22c974f9ff389251f77b6ecdb03969
+9feb0aece0c8a666d15e2da13cc0aabd213385fd9420c25291760c5b9e3f8337
 
 ## 输入数据
 
+（JSON；数组中每个元素占一行）
+
 ```json
 {
-    "tool":  "SYS2-v5",
-    "project":  {
-                    "project":  "ZCU 车身域控（教学示例）",
-                    "variant":  "LAB-A",
-                    "baseline_version":  "SYS-BL-1.0",
-                    "ai_environment":  "教学示例：公司批准的内部大模型服务",
-                    "baseline_dir":  "examples/灯光雨刮示例/baseline",
-                    "modules":  [
-                                    {
-                                        "name":  "外灯",
-                                        "prefix":  "SYS_REQ_EXTL_",
-                                        "digits":  3,
-                                        "start":  1,
-                                        "baseline_file":  "灯光_系统需求.xlsx",
-                                        "description":  "前照灯、位置灯、转向灯、雾灯等车外灯光及其故障诊断"
-                                    },
-                                    {
-                                        "name":  "内灯",
-                                        "prefix":  "SYS_REQ_INTL_",
-                                        "digits":  3,
-                                        "start":  1,
-                                        "baseline_file":  "灯光_系统需求.xlsx",
-                                        "description":  "顶灯、阅读灯、氛围灯等车内照明"
-                                    },
-                                    {
-                                        "name":  "雨刮",
-                                        "prefix":  "SYS_REQ_WIPE_",
-                                        "digits":  3,
-                                        "start":  1,
-                                        "baseline_file":  "雨刮_系统需求.xlsx",
-                                        "description":  "前后雨刮、洗涤泵及其联动"
-                                    }
-                                ],
-                    "case":  "CR-DEMO-01"
-                },
-    "run":  "r01",
-    "previous":  "",
-    "baselines":  [
-                      {
-                          "file":  "灯光_系统需求.xlsx",
-                          "modules":  [
-                                          "外灯",
-                                          "内灯"
-                                      ],
-                          "sha256":  "B4DFF313055E58C9D0D0CD5A813DB85B930D84025D6CAD5BB42C98C0A905D4BF",
-                          "chapters":  [
-                                           {
-                                               "chapter":  "1",
-                                               "title":  "外部灯光"
-                                           },
-                                           {
-                                               "chapter":  "1.1",
-                                               "title":  "近光灯"
-                                           },
-                                           {
-                                               "chapter":  "1.2",
-                                               "title":  "灯光故障诊断"
-                                           },
-                                           {
-                                               "chapter":  "2",
-                                               "title":  "内部照明"
-                                           },
-                                           {
-                                               "chapter":  "2.1",
-                                               "title":  "顶灯"
-                                           }
-                                       ]
-                      },
-                      {
-                          "file":  "雨刮_系统需求.xlsx",
-                          "modules":  [
-                                          "雨刮"
-                                      ],
-                          "sha256":  "F29827734BD252E30FF5CE69F46ECBB72C23FF0EB0AAC215AEF7D5E256C776FB",
-                          "chapters":  [
-                                           {
-                                               "chapter":  "1",
-                                               "title":  "雨刮与洗涤"
-                                           },
-                                           {
-                                               "chapter":  "1.1",
-                                               "title":  "雨刮档位控制"
-                                           },
-                                           {
-                                               "chapter":  "1.2",
-                                               "title":  "洗涤"
-                                           }
-                                       ]
-                      }
-                  ],
-    "baseline":  [
-                     {
-                         "id":  "SYS_REQ_EXTL_001",
-                         "module":  "外灯",
-                         "file":  "灯光_系统需求.xlsx",
-                         "chapter":  "1.1",
-                         "title":  "近光灯点亮",
-                         "text":  "当灯光开关处于近光档且电源模式为 ON 时，系统应点亮左右近光灯。",
-                         "criterion":  "电源 ON，将灯光开关置于近光档，左右近光灯点亮。",
-                         "row":  4
-                     },
-                     {
-                         "id":  "SYS_REQ_EXTL_002",
-                         "module":  "外灯",
-                         "file":  "灯光_系统需求.xlsx",
-                         "chapter":  "1.2",
-                         "title":  "近光灯开路诊断",
-                         "text":  "当近光灯驱动回路开路持续 100 ms 时，系统应判定近光灯开路故障，并请求仪表点亮灯光故障指示灯。",
-                         "criterion":  "注入持续 100 ms 的近光灯开路：判定开路故障，并请求点亮灯光故障指示灯。",
-                         "row":  6
-                     },
-                     {
-                         "id":  "SYS_REQ_INTL_001",
-                         "module":  "内灯",
-                         "file":  "灯光_系统需求.xlsx",
-                         "chapter":  "2.1",
-                         "title":  "车门打开点亮顶灯",
-                         "text":  "当电源模式为 ON 且任一车门由关闭变为打开时，系统应点亮顶灯。",
-                         "criterion":  "电源 ON 时打开任一车门，顶灯点亮。",
-                         "row":  9
-                     },
-                     {
-                         "id":  "SYS_REQ_INTL_002",
-                         "module":  "内灯",
-                         "file":  "灯光_系统需求.xlsx",
-                         "chapter":  "2.1",
-                         "title":  "关门顶灯渐暗熄灭",
-                         "text":  "当所有车门关闭时，系统应在 10 s 内将顶灯渐暗至熄灭。",
-                         "criterion":  "关闭所有车门，顶灯在 10 s 内渐暗至熄灭。",
-                         "row":  10
-                     },
-                     {
-                         "id":  "SYS_REQ_WIPE_001",
-                         "module":  "雨刮",
-                         "file":  "雨刮_系统需求.xlsx",
-                         "chapter":  "1.1",
-                         "title":  "低速刮刷",
-                         "text":  "当雨刮开关处于低速档且电源模式为 ON 时，系统应以低速连续刮刷。",
-                         "criterion":  "电源 ON，将雨刮开关置于低速档，雨刮以低速连续刮刷。",
-                         "row":  4
-                     },
-                     {
-                         "id":  "SYS_REQ_WIPE_002",
-                         "module":  "雨刮",
-                         "file":  "雨刮_系统需求.xlsx",
-                         "chapter":  "1.1",
-                         "title":  "高速刮刷",
-                         "text":  "当雨刮开关处于高速档且电源模式为 ON 时，系统应以高速连续刮刷。",
-                         "criterion":  "电源 ON，将雨刮开关置于高速档，雨刮以高速连续刮刷。",
-                         "row":  5
-                     },
-                     {
-                         "id":  "SYS_REQ_WIPE_003",
-                         "module":  "雨刮",
-                         "file":  "雨刮_系统需求.xlsx",
-                         "chapter":  "1.2",
-                         "title":  "洗涤喷水",
-                         "text":  "当洗涤开关被按下且电源模式为 ON 时，系统应启动洗涤泵喷水。",
-                         "criterion":  "电源 ON，按下洗涤开关，洗涤泵启动喷水。",
-                         "row":  7
-                     }
-                 ],
-    "files":  [
-                  {
-                      "key":  "D01",
-                      "name":  "01_客户变更通知_CN-012_V1.0.docx",
-                      "sha256":  "BF1B0372AD281BD9A722CE1773A159E33C8DE10B8558ECA7BA7D4696297C111D"
-                  },
-                  {
-                      "key":  "D02",
-                      "name":  "02_客户变更清单_CN-013_V1.0.xlsx",
-                      "sha256":  "61DBD206FA6BF6ADA1CF61D01F251D230F0310A0660E7E6C78472F90C88628B1"
-                  },
-                  {
-                      "key":  "D03",
-                      "name":  "03_客户邮件_补充说明.txt",
-                      "sha256":  "F3AC0DF150559CD6D48FE6B91204C63816E3E6C65D8F3C0955D7761632F7A1D8"
-                  }
-              ],
-    "sources":  [
-                    {
-                        "ref":  "D01-P0001",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "第 1 段",
-                        "text":  "客户变更通知 CN-012（教学示例，非真实项目）"
-                    },
-                    {
-                        "ref":  "D01-P0002",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "第 2 段",
-                        "text":  "版本：V1.0 适用变体：LAB-A 发布日期：2026-11-20"
-                    },
-                    {
-                        "ref":  "D01-P0003",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "第 3 段",
-                        "text":  "1 背景"
-                    },
-                    {
-                        "ref":  "D01-P0004",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "第 4 段",
-                        "text":  "为改善洗涤效果、减少近光灯故障误报，并方便夜间上下车，客户对以下功能提出变更。"
-                    },
-                    {
-                        "ref":  "D01-P0005",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "第 5 段",
-                        "text":  "2 变更内容"
-                    },
-                    {
-                        "ref":  "D01-P0006",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "表 1 第 1 行",
-                        "text":  "条款 | 变更描述"
-                    },
-                    {
-                        "ref":  "D01-P0007",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "表 1 第 2 行",
-                        "text":  "CN-012-1 | 洗涤开关按下持续 0.5 s 以上时，系统应启动洗涤泵并以低速刮刷；洗涤开关松开后，系统应继续低速刮刷 3 次后停止。"
-                    },
-                    {
-                        "ref":  "D01-P0008",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "表 1 第 3 行",
-                        "text":  "CN-012-2 | 近光灯驱动回路开路的故障判定时间由 100 ms 调整为 200 ms，其余故障处理不变。"
-                    },
-                    {
-                        "ref":  "D01-P0009",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "表 1 第 4 行",
-                        "text":  "CN-012-3 | 电源模式为 OFF 时，车门打开也应点亮顶灯，但须设置自动熄灭时间，防止蓄电池亏电。"
-                    },
-                    {
-                        "ref":  "D01-P0010",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "第 6 段",
-                        "text":  "3 其他"
-                    },
-                    {
-                        "ref":  "D01-P0011",
-                        "file":  "01_客户变更通知_CN-012_V1.0.docx",
-                        "locator":  "第 7 段",
-                        "text":  "本通知未列出的功能保持不变。"
-                    },
-                    {
-                        "ref":  "D02-R0001",
-                        "file":  "02_客户变更清单_CN-013_V1.0.xlsx",
-                        "locator":  "工作表「变更清单」第 1 行",
-                        "text":  "表头：条款号 | 模块 | 变更描述 | 备注"
-                    },
-                    {
-                        "ref":  "D02-R0002",
-                        "file":  "02_客户变更清单_CN-013_V1.0.xlsx",
-                        "locator":  "工作表「变更清单」第 2 行",
-                        "text":  "条款号：CN-013-1 | 模块：雨刮 | 变更描述：增加间歇档：雨刮开关处于间歇档且电源模式为 ON 时，系统应按间歇旋钮档位对应的间歇时间进行间歇刮刷，间歇旋钮共 4 档。 | 备注：各档间歇时间见附件 A（未随本清单提供）。"
-                    },
-                    {
-                        "ref":  "D02-R0003",
-                        "file":  "02_客户变更清单_CN-013_V1.0.xlsx",
-                        "locator":  "工作表「变更清单」第 3 行",
-                        "text":  "条款号：CN-013-2 | 模块：外灯 | 变更描述：近光灯点亮条件保持现状，仅确认。 | 备注：—"
-                    },
-                    {
-                        "ref":  "D03-L0001",
-                        "file":  "03_客户邮件_补充说明.txt",
-                        "locator":  "第 1 行",
-                        "text":  "主题：关于 CN-012 的补充说明（教学示例，非真实项目）"
-                    },
-                    {
-                        "ref":  "D03-L0002",
-                        "file":  "03_客户邮件_补充说明.txt",
-                        "locator":  "第 2 行",
-                        "text":  "各位好："
-                    },
-                    {
-                        "ref":  "D03-L0003",
-                        "file":  "03_客户邮件_补充说明.txt",
-                        "locator":  "第 3 行",
-                        "text":  "CN-012 计划随 2027-03 软件版本发布。"
-                    },
-                    {
-                        "ref":  "D03-L0004",
-                        "file":  "03_客户邮件_补充说明.txt",
-                        "locator":  "第 4 行",
-                        "text":  "关于 CN-012-2：近光灯开路故障的其余处理（请求点亮灯光故障指示灯）保持不变，仅调整判定时间。"
-                    },
-                    {
-                        "ref":  "D03-L0005",
-                        "file":  "03_客户邮件_补充说明.txt",
-                        "locator":  "第 5 行",
-                        "text":  "联系人：客户系统工程部 张工"
-                    }
-                ],
-    "warnings":  [
-
-                 ],
-    "prompt_files":  [
-                         {
-                             "file":  "prompts/common/sys2.md",
-                             "sha256":  "b94c6dfbaad45d7780dcc1fc06f15cf66e3782226f8760c1138784e6d309319a"
-                         },
-                         {
-                             "file":  "prompts/common/reply-format.json",
-                             "sha256":  "903e1ce1d462b4768ee49d59867796bd4d3c58679c8b9caa145d8b0b9871a2f8"
-                         },
-                         {
-                             "file":  "prompts/project/10-术语与模块边界.md",
-                             "sha256":  "e8db832e2c2414df6ee049dac9c0b1cd7dfc3d5ef7446d4b866fd691bdfecb5c"
-                         }
-                     ],
-    "previous_register":  null,
-    "pr_answers":  [
-
-                   ],
-    "inputs_revised":  false
+"project":{
+"project":"ZCU 车身域控（教学示例）",
+"variant":"LAB-A",
+"baseline_version":"SYS-BL-1.0",
+"modules":[{"name":"外灯","prefix":"SYS_REQ_EXTL_","description":"前照灯、位置灯、转向灯、雾灯等车外灯光及其故障诊断","baseline_file":"灯光_系统需求.xlsx"},{"name":"内灯","prefix":"SYS_REQ_INTL_","description":"顶灯、阅读灯、氛围灯等车内照明","baseline_file":"灯光_系统需求.xlsx"},{"name":"雨刮","prefix":"SYS_REQ_WIPE_","description":"前后雨刮、洗涤泵及其联动","baseline_file":"雨刮_系统需求.xlsx"}]
+},
+"run":"r01",
+"previous":"",
+"baselines":[
+{"file":"灯光_系统需求.xlsx","modules":["外灯","内灯"],"chapters":[{"chapter":"1","title":"外部灯光"},{"chapter":"1.1","title":"近光灯"},{"chapter":"1.2","title":"灯光故障诊断"},{"chapter":"2","title":"内部照明"},{"chapter":"2.1","title":"顶灯"}]},
+{"file":"雨刮_系统需求.xlsx","modules":["雨刮"],"chapters":[{"chapter":"1","title":"雨刮与洗涤"},{"chapter":"1.1","title":"雨刮档位控制"},{"chapter":"1.2","title":"洗涤"}]}
+],
+"baseline":[
+{"id":"SYS_REQ_EXTL_001","module":"外灯","file":"灯光_系统需求.xlsx","chapter":"1.1","title":"近光灯点亮","text":"当灯光开关处于近光档且电源模式为 ON 时，系统应点亮左右近光灯。","criterion":"电源 ON，将灯光开关置于近光档，左右近光灯点亮。"},
+{"id":"SYS_REQ_EXTL_002","module":"外灯","file":"灯光_系统需求.xlsx","chapter":"1.2","title":"近光灯开路诊断","text":"当近光灯驱动回路开路持续 100 ms 时，系统应判定近光灯开路故障，并请求仪表点亮灯光故障指示灯。","criterion":"注入持续 100 ms 的近光灯开路：判定开路故障，并请求点亮灯光故障指示灯。"},
+{"id":"SYS_REQ_INTL_001","module":"内灯","file":"灯光_系统需求.xlsx","chapter":"2.1","title":"车门打开点亮顶灯","text":"当电源模式为 ON 且任一车门由关闭变为打开时，系统应点亮顶灯。","criterion":"电源 ON 时打开任一车门，顶灯点亮。"},
+{"id":"SYS_REQ_INTL_002","module":"内灯","file":"灯光_系统需求.xlsx","chapter":"2.1","title":"关门顶灯渐暗熄灭","text":"当所有车门关闭时，系统应在 10 s 内将顶灯渐暗至熄灭。","criterion":"关闭所有车门，顶灯在 10 s 内渐暗至熄灭。"},
+{"id":"SYS_REQ_WIPE_001","module":"雨刮","file":"雨刮_系统需求.xlsx","chapter":"1.1","title":"低速刮刷","text":"当雨刮开关处于低速档且电源模式为 ON 时，系统应以低速连续刮刷。","criterion":"电源 ON，将雨刮开关置于低速档，雨刮以低速连续刮刷。"},
+{"id":"SYS_REQ_WIPE_002","module":"雨刮","file":"雨刮_系统需求.xlsx","chapter":"1.1","title":"高速刮刷","text":"当雨刮开关处于高速档且电源模式为 ON 时，系统应以高速连续刮刷。","criterion":"电源 ON，将雨刮开关置于高速档，雨刮以高速连续刮刷。"},
+{"id":"SYS_REQ_WIPE_003","module":"雨刮","file":"雨刮_系统需求.xlsx","chapter":"1.2","title":"洗涤喷水","text":"当洗涤开关被按下且电源模式为 ON 时，系统应启动洗涤泵喷水。","criterion":"电源 ON，按下洗涤开关，洗涤泵启动喷水。"}
+],
+"files":[
+{"key":"D01","name":"01_客户变更通知_CN-012_V1.0.docx"},
+{"key":"D02","name":"02_客户变更清单_CN-013_V1.0.xlsx"},
+{"key":"D03","name":"03_客户邮件_补充说明.txt"}
+],
+"sources":[
+{"ref":"D01-P0001","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"第 1 段","text":"客户变更通知 CN-012（教学示例，非真实项目）"},
+{"ref":"D01-P0002","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"第 2 段","text":"版本：V1.0 适用变体：LAB-A 发布日期：2026-11-20"},
+{"ref":"D01-P0003","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"第 3 段","text":"1 背景"},
+{"ref":"D01-P0004","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"第 4 段","text":"为改善洗涤效果、减少近光灯故障误报，并方便夜间上下车，客户对以下功能提出变更。"},
+{"ref":"D01-P0005","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"第 5 段","text":"2 变更内容"},
+{"ref":"D01-P0006","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"表 1 第 1 行","text":"条款 | 变更描述"},
+{"ref":"D01-P0007","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"表 1 第 2 行","text":"CN-012-1 | 洗涤开关按下持续 0.5 s 以上时，系统应启动洗涤泵并以低速刮刷；洗涤开关松开后，系统应继续低速刮刷 3 次后停止。"},
+{"ref":"D01-P0008","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"表 1 第 3 行","text":"CN-012-2 | 近光灯驱动回路开路的故障判定时间由 100 ms 调整为 200 ms，其余故障处理不变。"},
+{"ref":"D01-P0009","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"表 1 第 4 行","text":"CN-012-3 | 电源模式为 OFF 时，车门打开也应点亮顶灯，但须设置自动熄灭时间，防止蓄电池亏电。"},
+{"ref":"D01-P0010","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"第 6 段","text":"3 其他"},
+{"ref":"D01-P0011","file":"01_客户变更通知_CN-012_V1.0.docx","locator":"第 7 段","text":"本通知未列出的功能保持不变。"},
+{"ref":"D02-R0001","file":"02_客户变更清单_CN-013_V1.0.xlsx","locator":"工作表「变更清单」第 1 行","text":"表头：条款号 | 模块 | 变更描述 | 备注"},
+{"ref":"D02-R0002","file":"02_客户变更清单_CN-013_V1.0.xlsx","locator":"工作表「变更清单」第 2 行","text":"条款号：CN-013-1 | 模块：雨刮 | 变更描述：增加间歇档：雨刮开关处于间歇档且电源模式为 ON 时，系统应按间歇旋钮档位对应的间歇时间进行间歇刮刷，间歇旋钮共 4 档。 | 备注：各档间歇时间见附件 A（未随本清单提供）。"},
+{"ref":"D02-R0003","file":"02_客户变更清单_CN-013_V1.0.xlsx","locator":"工作表「变更清单」第 3 行","text":"条款号：CN-013-2 | 模块：外灯 | 变更描述：近光灯点亮条件保持现状，仅确认。 | 备注：—"},
+{"ref":"D03-L0001","file":"03_客户邮件_补充说明.txt","locator":"第 1 行","text":"主题：关于 CN-012 的补充说明（教学示例，非真实项目）"},
+{"ref":"D03-L0002","file":"03_客户邮件_补充说明.txt","locator":"第 2 行","text":"各位好："},
+{"ref":"D03-L0003","file":"03_客户邮件_补充说明.txt","locator":"第 3 行","text":"CN-012 计划随 2027-03 软件版本发布。"},
+{"ref":"D03-L0004","file":"03_客户邮件_补充说明.txt","locator":"第 4 行","text":"关于 CN-012-2：近光灯开路故障的其余处理（请求点亮灯光故障指示灯）保持不变，仅调整判定时间。"},
+{"ref":"D03-L0005","file":"03_客户邮件_补充说明.txt","locator":"第 5 行","text":"联系人：客户系统工程部 张工"}
+],
+"warnings":[]
 }
 ```

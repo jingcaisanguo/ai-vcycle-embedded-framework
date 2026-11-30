@@ -6,7 +6,17 @@ param(
     [ValidatePattern('^r[0-9]{2,4}$')][string]$Previous
 )
 $ErrorActionPreference='Stop'
+if($PSVersionTable.PSEdition -eq 'Core'){
+    # 本工具基于 Windows PowerShell 5.1 开发和验证；在 PowerShell 7 中调用时转交 Windows PowerShell 执行，保证结果一致
+    $wps=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    if(!(Test-Path -LiteralPath $wps)){throw '本工具需要 Windows PowerShell 5.1（powershell.exe）'}
+    $relay=@('-NoProfile','-ExecutionPolicy','Bypass','-File',$PSCommandPath,$Action)
+    foreach($k in 'Case','Run','Previous'){if($PSBoundParameters.ContainsKey($k)){$relay+=@("-$k",[string]$PSBoundParameters[$k])}}
+    & $wps @relay
+    exit $LASTEXITCODE
+}
 $root=$PSScriptRoot
+$Sys2Version='SYS2-v7'
 . (Join-Path $root 'tools\OfficeXml.ps1')
 . (Join-Path $root 'tools\Inputs.ps1')
 . (Join-Path $root 'tools\AiClient.ps1')
@@ -57,6 +67,39 @@ function CustomerFiles($dir){
     $rel=@{};foreach($f in $all){$rel[$f.FullName.Substring($dir.Length).TrimStart('\')]=$f}
     [string[]]$names=@($rel.Keys);[Array]::Sort($names,[StringComparer]::Ordinal)
     foreach($n in $names){[pscustomobject]@{rel=$n;file=$rel[$n]}}
+}
+function Arr($x){$x|Where-Object {$null -ne $_}}
+# 发给 AI 的输入数据：只保留分析需要的字段（不含文件指纹、行号、本地路径、其他 CR 的预留 ID）
+function AiView($s){
+    $v=[ordered]@{}
+    $v.project=[ordered]@{project=$s.project.project;variant=$s.project.variant;baseline_version=$s.project.baseline_version
+        modules=@(Arr $s.project.modules|ForEach-Object {[ordered]@{name=$_.name;prefix=$_.prefix;description=[string]$_.description;baseline_file=[IO.Path]::GetFileName([string]$_.baseline_file)}})}
+    $v.run=$s.run;$v.previous=$s.previous
+    $v.baselines=@(Arr $s.baselines|ForEach-Object {[ordered]@{file=$_.file;modules=@(Arr $_.modules);chapters=@(Arr $_.chapters)}})
+    $v.baseline=@(Arr $s.baseline|ForEach-Object {[ordered]@{id=$_.id;module=$_.module;file=$_.file;chapter=$_.chapter;title=$_.title;text=$_.text;criterion=$_.criterion}})
+    $v.files=@(Arr $s.files|ForEach-Object {[ordered]@{key=$_.key;name=$_.name}})
+    $v.sources=@(Arr $s.sources)
+    $v.warnings=@(Arr $s.warnings)
+    if($s.previous_register){
+        $pr=$s.previous_register
+        $v.previous_register=[ordered]@{changes=@(Arr $pr.changes);questions=@(Arr $pr.questions);resolved=@(Arr $pr.resolved);allocations=@(Arr $pr.allocations)}
+        $v.pr_answers=@(Arr $s.pr_answers);$v.inputs_revised=[bool]$s.inputs_revised
+    }
+    $v
+}
+# 紧凑 JSON：数组中每个元素占一行，便于按行分段阅读，又不含缩进空白
+function CJ($x){ConvertTo-Json -InputObject $x -Depth 20 -Compress}
+function JsonLines($x,$depth){
+    if($depth -lt 2 -and $x -is [Collections.IDictionary]){
+        $out=@('{');$ks=@($x.Keys)
+        for($i=0;$i -lt $ks.Count;$i++){
+            $sub=@(JsonLines $x[$ks[$i]] ($depth+1));$sub[0]="$(CJ ([string]$ks[$i])):$($sub[0])"
+            if($i -lt $ks.Count-1){$sub[-1]+=','};$out+=$sub
+        }
+        $out+'}'
+    }elseif($depth -lt 2 -and $x -is [array] -and $x.Count){
+        $out=@('[');for($i=0;$i -lt $x.Count;$i++){$l=CJ $x[$i];if($i -lt $x.Count-1){$l+=','};$out+=$l};$out+']'
+    }else{,(CJ $x)}
 }
 
 # ---------- 配置 ----------
@@ -179,8 +222,9 @@ function PackRound{
     }
     $baseSig=(@($docList|ForEach-Object {"$($_.file)|$($_.sha256)"}) -join "`n")
 
-    # 客户输入：任意数量、任意支持格式，可含子目录
-    $inDir=Join-Path $root 'input\customer'
+    # 客户输入：每个 CR 一个目录 input\<CR编号>\，任意数量、任意支持格式，可含子目录
+    $inDir=Join-Path $root "input\$($cfg.case)"
+    if(@(CustomerFiles (Join-Path $root 'input\customer')).Count){Write-Host '提示：input\customer\ 已不再使用。客户资料请按 CR 编号放在 input\<CR编号>\ 中。'}
     $sources=@();$files=@();$n=0;$inputs=@(CustomerFiles $inDir)
     foreach($f in $inputs){
         $n++;$key='D{0:d2}' -f $n
@@ -189,7 +233,17 @@ function PackRound{
         if(!$part.Count){Warn "$($f.rel)：没有可读取的文字，已跳过"}
         $sources+=$part
     }
-    if(!$sources.Count){throw "请把本轮客户输入放入 input\customer\（支持 $Sys2InputFormats，可放多份）"}
+    if(!$sources.Count){throw "请把本 CR 的客户资料放入 input\$($cfg.case)\（支持 $Sys2InputFormats，可放多份、可含子目录）"}
+
+    # 其他 CR 已分配的候选 ID（尚未进入基线的）先预留，避免并行 CR 分到同一个 ID
+    $reserved=@()
+    $runsRoot=Join-Path $root 'runs'
+    if(Test-Path -LiteralPath $runsRoot){
+        foreach($cd in @(Get-ChildItem -LiteralPath $runsRoot -Directory|Where-Object {$_.Name -cmatch '^CR-' -and $_.Name -cne $cfg.case}|Sort-Object Name)){
+            $lr=@(Get-ChildItem -LiteralPath $cd.FullName -Directory|Where-Object {$_.Name -cmatch '^r[0-9]{2,4}$' -and (IsExported $_.FullName)}|Sort-Object {[int]$_.Name.Substring(1)})|Select-Object -Last 1
+            if($lr){foreach($a in @(Arr (LoadJson (Join-Path $lr.FullName 'meta\register.json')).allocations)){if(!$seen.ContainsKey($a.id)){$reserved+=[ordered]@{id=$a.id;case=$cd.Name}}}}
+        }
+    }
 
     $prior=$null;$answers=@();$revised=$false
     if($prevName){
@@ -236,26 +290,26 @@ function PackRound{
     }
 
     $proj=[ordered]@{};foreach($x in $cfg.PSObject.Properties){if($x.Name -cne 'ai'){$proj[$x.Name]=$x.Value}}
-    $snap=[ordered]@{tool='SYS2-v5';project=$proj;run=$runName;previous=$prevName;baselines=$docList;baseline=$baseline;files=$files;sources=$sources;warnings=@($Sys2Warnings);prompt_files=$promptFiles;previous_register=$prior;pr_answers=$answers;inputs_revised=$revised}
+    $snap=[ordered]@{tool=$Sys2Version;project=$proj;run=$runName;previous=$prevName;baselines=$docList;baseline=$baseline;files=$files;sources=$sources;warnings=@($Sys2Warnings);prompt_files=$promptFiles;reserved=$reserved;previous_register=$prior;pr_answers=$answers;inputs_revised=$revised}
     $snapRaw=JsonText $snap;$token=HashText $snapRaw
     $meta=Join-Path $rd 'meta';[void][IO.Directory]::CreateDirectory($meta)
     PutText (Join-Path $meta 'snapshot.json') $snapRaw
     # 归档本轮客户输入，便于追溯（基线文档在需求库中，只记录指纹）
     foreach($f in $inputs){$dst=Join-Path (Join-Path $rd 'input') $f.rel;[void][IO.Directory]::CreateDirectory((Split-Path $dst));[IO.File]::WriteAllBytes($dst,(ReadAllBytesShared $f.file.FullName))}
     $p=[ordered]@{run=$runName;previous=$prevName;rd=$rd;snap=(ConvertFrom-Json -InputObject $snapRaw);raw=$snapRaw;token=$token;parts=$parts;format=$format}
-    $p.task=TaskText $p $snapRaw $token ''
+    $p.task=TaskText $p $p.snap $token ''
     PutText (Join-Path $rd 'task.md') $p.task
     $p
 }
-function TaskText($p,$raw,$token,$scopeNote){
+function TaskText($p,$snapObj,$token,$scopeNote){
     $scope=if($scopeNote){"## 子任务范围`n`n$scopeNote`n"}else{''}
     @(
         "# SYS.2 系统需求拆解任务｜$($cfg.case) $($p.run)",'',
-        '> 人工方式：把本文件全文发送给项目批准的 AI（建议新会话），把返回的 JSON 原样保存为同目录下的 reply.json，再运行 .\sys2.ps1 run（自动导入）。','',
+        "> 人工方式：把本文件全文发送给项目批准的 AI（建议新会话），把返回的 JSON 原样保存为同目录下的 reply.json，再运行 .\sys2.ps1 run -Case $($cfg.case)（自动导入）。",'',
         ($p.parts -join "`n`n"),'',$scope,
         '## 回复格式（字段示例）','',$p.format.Trim(),'',
         '## 本轮 token','',$token,'',
-        '## 输入数据','','```json',$raw,'```'
+        '## 输入数据','','（JSON；数组中每个元素占一行）','','```json',((JsonLines (AiView $snapObj) 0) -join "`n"),'```'
     ) -join "`n"
 }
 
@@ -276,12 +330,13 @@ function BuildOutputs($snap,$reply,$scope){
     foreach($b in @($snap.baseline)){if($b){$base[$b.id]=$b.text;$baseCh[$b.id]=[string]$b.chapter;$baseTi[$b.id]=[string]$b.title;$baseFile[$b.id]=[string]$b.file;$taken[$b.id]=$true}}
     $k=0;foreach($d in @($snap.baselines)){if($d){$docRank[$d.file]=$k++;$chSet[$d.file]=@{};foreach($c in @($d.chapters)){if($c){$chSet[$d.file][$c.chapter]=$true}}}}
     if($snap.previous_register){foreach($a in @($snap.previous_register.allocations)){if($a){$alloc[$a.key]=$a;$taken[$a.id]=$true}}}
+    $resv=@{};foreach($x in @(Arr $snap.reserved)){$resv[$x.id]=$x.case;$taken[$x.id]=$true}
     foreach($m in $modules.Values){
         $max[$m.name]=[long]$m.start-1
         foreach($id in $taken.Keys){if($id -cmatch ('^'+[regex]::Escape($m.prefix)+'([0-9]+)$')){$max[$m.name]=[math]::Max([long]$max[$m.name],[long]$Matches[1])}}
     }
     $used=@{};$targeted=@{};$cr=New-Object 'System.Collections.Generic.List[object]';$pr=New-Object 'System.Collections.Generic.List[object]'
-    $stat=[ordered]@{adds=0;chgs=0;conf=[ordered]@{'高'=0;'中'=0;'低'=0};byModule=[ordered]@{}}
+    $stat=[ordered]@{adds=0;chgs=0;conf=[ordered]@{'高'=0;'中'=0;'低'=0};byModule=[ordered]@{};idNotes=@()}
     # 追溯：每段客户输入 → 处理结果
     $trace=@{}
     $mark={param($refs,$kind,$target,$why)foreach($x in $refs){if(!$trace.ContainsKey($x)){$trace[$x]=New-Object 'System.Collections.Generic.List[object]'};$trace[$x].Add(@($kind,[string]$target,[string]$why))}}
@@ -293,7 +348,7 @@ function BuildOutputs($snap,$reply,$scope){
         if($scope -and $scope -cnotcontains $c.module){throw "条目 $($c.key) 的模块 $($c.module) 超出本子任务范围（$($scope -join '、')）；其他模块的内容请写入 other，kind 为 out_of_scope"}
         if($confLevels -cnotcontains $c.confidence){throw "条目 $($c.key) 的 confidence 须为 高、中 或 低"}
         foreach($f in 'chapter','title','attention'){if($null -ne $c.$f -and $c.$f -isnot [string]){throw "条目 $($c.key) 的 $f 须为文本"}}
-        $m=$modules[$c.module];$before=''
+        $m=$modules[$c.module];$before='';$idNote=''
         $ch=([string]$c.chapter).Trim();$ti=([string]$c.title).Trim()
         switch -CaseSensitive ($c.op){
             'change'{
@@ -315,14 +370,22 @@ function BuildOutputs($snap,$reply,$scope){
                     if(!$set.ContainsKey($ch)){throw "新增条目 $($c.key) 的章节号 $ch 不在基线文档 $doc 中；请选用该文档已有章节，需要新章节时在 attention 中说明"}
                 }elseif($ch){throw "基线文档 $doc 未提供章节号，新增条目 $($c.key) 的 chapter 应留空"}
                 if(!$ti){throw "新增条目 $($c.key) 须填写 title（需求标题）"}
+                $id=$null
                 if($alloc.Contains($c.key)){
-                    $a=$alloc[$c.key];$id=$a.id
-                    if($a.module -cne $c.module -or $base.ContainsKey($id)){throw "条目 $($c.key) 上一轮分配的 $id 与本轮模块或基线冲突，请人工协调"}
-                }else{
+                    # 沿用上一轮分配的 ID；若已被基线占用（如其他 CR 已合入）或模块改变，则重新分配并注明
+                    $a=$alloc[$c.key];$why=''
+                    if($a.module -cne $c.module){$why="模块由 $($a.module) 改为 $($c.module)"}
+                    elseif($base.ContainsKey($a.id)){$why='已被基线中的其他需求占用'}
+                    if($why){$idNote="系统需求ID 由 $($a.id) 改为 {0}（原 ID $why）"}else{$id=$a.id}
+                    if(!$why -and $resv.ContainsKey($id)){$idNote="候选 ID $id 同时被 $($resv[$id]) 分配，合入前请协调"}
+                }
+                if(!$id){
                     $max[$c.module]++
                     $id=$m.prefix+([long]$max[$c.module]).ToString("D$($m.digits)")
                     $alloc[$c.key]=[ordered]@{key=$c.key;id=$id;module=$c.module}
+                    if($idNote){$idNote=$idNote -f $id}
                 }
+                if($idNote){$stat.idNotes+="$($c.key)：$idNote"}
                 $op='新增';$stat.adds++
             }
             default{throw "条目 $($c.key) 的 op 只能是 add 或 change：$($c.op)"}
@@ -330,7 +393,8 @@ function BuildOutputs($snap,$reply,$scope){
         if($targeted.ContainsKey($id)){throw "同一需求在 CR 中出现两次：$id"};$targeted[$id]=$true
         $stat.conf[$c.confidence]++;$stat.byModule[$c.module]=1+[int]$stat.byModule[$c.module]
         & $mark $c.refs $op "$id（$($c.key)）" $c.why
-        $cr.Add(@($cfg.case,$snap.run,$c.key,$op,$c.confidence,$c.module,$doc,$ch,$id,$ti,$before,$c.text,$c.criterion,$c.why,([string]$c.attention).Trim(),$rt,'','',''))
+        $att=(@($idNote,([string]$c.attention).Trim())|Where-Object {$_}) -join '；'
+        $cr.Add(@($cfg.case,$snap.run,$c.key,$op,$c.confidence,$c.module,$doc,$ch,$id,$ti,$before,$c.text,$c.criterion,$c.why,$att,$rt,'','',''))
     }
     $sorted=@(foreach($r in $cr){[pscustomobject]@{d=('{0:D3}' -f [int]$docRank[$r[6]]);k=(ChapterKey $r[7]);id=$r[8];r=$r}})|Sort-Object d,k,id
     $crRows=New-Object 'System.Collections.Generic.List[object]';foreach($x in $sorted){$crRows.Add($x.r)}
@@ -391,6 +455,7 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
         @('基线文档',$docText),
         @('CR 条目',"共 $($res.cr.Count) 条：新增 $($st.adds)，变更 $($st.chgs)$(if($st.byModule.Count){'；'+((@($st.byModule.Keys|ForEach-Object {"$_ $($st.byModule[$_])"})) -join '，')})"),
         @('AI 置信度',"高 $($c['高'])，中 $($c['中'])，低 $($c['低'])"),
+        @('ID 调整',$(if($st.idNotes.Count){$st.idNotes -join "`n"}else{'无'})),
         @('建议审核方式',$(if($lowMid){"先看「AI置信度」为中、低的 $lowMid 条（已标色）及「审核关注点」，再抽查置信度为高的条目；在「评审结论」列下拉选择 采纳／修改后采纳／退回"}else{'条目置信度均为高，可按「审核关注点」抽查后批量采纳；在「评审结论」列下拉选择结论'})),
         @('未决 PR',$(if($res.pr.Count){"$($res.pr.Count) 个，见 $prName。在「项目方答复」列作答（或更新客户输入）后运行 .\sys2.ps1 run -Case $($cfg.case) 继续"}else{"无。审核完成后运行 .\sys2.ps1 merge -Case $($cfg.case) 生成合入后的新版基线"})),
         @('输入追溯',"每段客户输入的处理结果（新增、变更、不变、背景、PR）见「追溯」页"),
@@ -416,7 +481,7 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
     "  CR 表：runs\$($cfg.case)\$run\$crName（先看「概览」页）"
     if($res.pr.Count){
         "  PR 表：runs\$($cfg.case)\$run\$prName"
-        "下一步：在 PR 表「项目方答复」「答复人」列作答，或更新 input\customer 中的客户输入，然后运行 .\sys2.ps1 run -Case $($cfg.case)。"
+        "下一步：在 PR 表「项目方答复」「答复人」列作答，或更新 input\$($cfg.case)\ 中的客户资料，然后运行 .\sys2.ps1 run -Case $($cfg.case)。"
     }else{"下一步：在 CR 表「评审结论」「评审人」列完成审核后，运行 .\sys2.ps1 merge -Case $($cfg.case) 生成合入后的新版基线。"}
 }
 
@@ -443,7 +508,7 @@ function Converse($p,$text,$snap,$scope,$label,$token){
         }catch{
             $err=$_.Exception.Message
             PutText (Join-Path $logDir "$label-$i.error.txt") $err
-            if($i -ge $ai.max_repair){throw "AI 回复经 $i 次自动修正仍未通过校验：$err`n记录见 runs\$($cfg.case)\$($p.run)\ai\。可调整提示词后重试，或改用人工方式（把 task.md 发给 AI，保存 reply.json 后运行 export）。"}
+            if($i -ge $ai.max_repair){throw "AI 回复经 $i 次自动修正仍未通过校验：$err`n记录见 runs\$($cfg.case)\$($p.run)\ai\。可调整提示词后重试，或改用人工方式：把 task.md 发给 AI，返回内容保存为 reply.json 后运行 .\sys2.ps1 run -Case $($cfg.case)。"}
             "  校验未通过，已请 AI 自动修正（第 $($i+1) 次）：$err"|Write-Host
             $messages.Add([ordered]@{role='assistant';content=$resp.content})
             $messages.Add([ordered]@{role='user';content="上一次输出未通过本地校验：$err`n请修正后重新输出完整的 JSON 对象（包含全部条目，不要只输出修改部分），不要附加说明文字。"})
@@ -625,7 +690,7 @@ if($Action -eq 'status'){
             $r=LoadJson (Join-Path $d.FullName 'meta\register.json')
             $s="已完成：CR $(@($r.changes).Count) 条，未决 PR $(@($r.questions).Count) 个"
             if(Test-Path -LiteralPath (Join-Path $d.FullName '合入')){$s+='；已生成合入后的新版基线'}
-        }elseif(Test-Path -LiteralPath (Join-Path $d.FullName 'reply.json')){$s='已保存 reply.json，待运行 export'}
+        }elseif(Test-Path -LiteralPath (Join-Path $d.FullName 'reply.json')){$s="已保存 reply.json，待导入（运行 .\sys2.ps1 run -Case $($cfg.case)）"}
         else{$s='已生成任务包，待 AI 回复（人工方式：发送 task.md 并保存 reply.json）'}
         "$($cfg.case) $($d.Name)：$s"
     }
@@ -712,7 +777,7 @@ if($Action -eq 'run'){
         foreach($g in $groups){
             $i++;"正在调用 AI 分析第 $i／$($groups.Count) 组：$($g.modules -join '、')…"
             $sub=SubSnapshot $p $g ($i -eq 1)
-            $text=TaskText $p $sub.raw $sub.token (ScopeNote $g ($i -eq 1))
+            $text=TaskText $p $sub.snap $sub.token (ScopeNote $g ($i -eq 1))
             [void][IO.Directory]::CreateDirectory((Join-Path $p.rd 'ai'));PutText (Join-Path $p.rd "ai\part$i-task.md") $text
             $r=Converse $p $text $sub.snap @($g.modules) "part$i" $sub.token
             if($r.truncated){throw "第 $i 组的 AI 输出仍被截断：请把客户输入按功能拆成多个 CR 分别处理。"}

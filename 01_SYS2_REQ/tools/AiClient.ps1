@@ -34,7 +34,13 @@ function InvokeChat($s,$messages){
     $json=ConvertTo-Json -InputObject $body -Depth 8 -Compress
     for($attempt=1;;$attempt++){
         $h=New-Object System.Net.Http.HttpClientHandler
-        if($s.proxy -eq 'none'){$h.UseProxy=$false}elseif($s.proxy -ne 'system'){$h.Proxy=New-Object System.Net.WebProxy($s.proxy);$h.UseProxy=$true}
+        $wps=$null
+        if($s.proxy -eq 'none'){$h.UseProxy=$false}
+        else{
+            if($s.proxy -ne 'system'){$wps=New-Object System.Net.WebProxy($s.proxy);$wps.UseDefaultCredentials=$true;$h.Proxy=$wps;$h.UseProxy=$true}
+            # 公司代理多要求 Windows 集成认证：使用当前登录身份
+            try{$h.DefaultProxyCredentials=[Net.CredentialCache]::DefaultCredentials}catch{}
+        }
         $c=New-Object System.Net.Http.HttpClient($h);$c.Timeout=[TimeSpan]::FromSeconds($s.timeout_sec)
         $retry=$null
         try{

@@ -6,7 +6,7 @@
 
 | | 通用提示词 | 技能（Skill） |
 |---|---|---|
-| 文件 | `prompts/common/sys2.md`、`reply-format.json` | `.github/skills/sys2-req/SKILL.md` |
+| 文件 | `prompts/common/sys2.md`、`reply-format.json` | 仓库根目录的 `.github/skills/sys2-req/SKILL.md` |
 | 内容 | **拆解规则**：怎么比对基线、怎么拆需求、何时提 PR、回复格式 | **操作方法**：智能体何时使用本工程、按什么顺序运行哪些命令、哪些事不能替人做 |
 | 使用者 | 大模型（由脚本拼进每轮的 `task.md`） | VS Code 中的 Copilot 智能体 |
 
@@ -14,9 +14,9 @@
 
 ## 2. 启用
 
-- **技能位置**：`01_SYS2_REQ/.github/skills/sys2-req/SKILL.md`。VS Code 从**工作区根目录**下的 `.github/skills/` 加载项目技能。
-  - 用 VS Code 直接打开 `01_SYS2_REQ` 文件夹时，自动生效；
-  - 打开的是上级目录（如整个 `VModel-Kit` 或项目仓库）时，把 `.github/skills/sys2-req/` 整个目录复制到工作区根目录的 `.github/skills/` 下。技能会在工作区中查找含 `sys2.ps1` 的工程目录，有多个时会先问你。
+- **技能位置**：仓库根目录的 `.github/skills/sys2-req/SKILL.md`。VS Code 从**工作区根目录**下的 `.github/skills/` 加载项目技能。
+  - 克隆仓库后用 VS Code 打开**仓库根目录**，自动生效；
+  - 项目只把 `01_SYS2_REQ` 复制到自己的仓库时，把本仓库的 `.github/skills/sys2-req/` 整个目录也复制到项目仓库根目录的 `.github/skills/` 下。技能会在工作区中查找含 `sys2.ps1` 的工程目录，有多个时会先问你。
 - **确认已加载**：在 Copilot Chat 中切换到 Agent 模式，输入 `/`，列表中出现 `sys2-req` 即可。也可以运行命令「Chat: Open Customizations」，在 Skills 页查看。
 - **配置**：`config/project.json` 中的 `ai.mode` 保持 `manual` 即可，此时由 Copilot 智能体担任 AI，使用的是你在 Copilot 中选择的模型。若另外配置了大模型接口（`api`），智能体会直接运行 `run`，由脚本调用接口。
 
