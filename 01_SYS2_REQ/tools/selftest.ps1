@@ -12,7 +12,7 @@ $exRuns=Join-Path $ex 'runs\CR-DEMO-01'
 $case='CR-DEMO-01'
 $tmp=Join-Path ([IO.Path]::GetTempPath()) ('sys2-selftest-'+[guid]::NewGuid().ToString('N'))
 $prH=@('CR编号','轮次','PR编号','模块','待澄清问题','影响范围','客户来源与位置','建议选项（可空）','项目方答复','答复人','修订输入位置（可空）')
-$crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线文档','章节号','系统需求ID','需求标题','变更前内容','新增或变更后内容','变更前验收准则','验收准则','变更理由','审核关注点','客户来源与位置','评审结论','评审意见','评审人')
+$crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线文档','章节号','系统需求ID','需求标题','变更前内容','新增或变更后内容','变更前验收准则','验收准则','需求属性','变更理由','影响分析','审核关注点','客户来源与位置','评审结论','评审意见','评审人')
 # CR 表列名 → 列字母
 function CL($name){$i=[array]::IndexOf($crH,$name);if($i -lt 0){throw "CR 表没有「$name」列"};ColumnName ($i+1)}
 
@@ -135,13 +135,13 @@ try{
     # 示例第 2 轮 CR 表已完成审核：比较时忽略评审列，以及「修改后采纳」条目被评审人改动的正文
     $modKeys=@(ReadSheets $r2Ex 'CR'|Where-Object {$_.cells[(CL '评审结论')] -ceq '修改后采纳'}|ForEach-Object {[string]$_.cells[(CL '条目键')]})
     function CrRows($path,[string[]]$skip=@()){
-        $rv=@(foreach($n in '评审结论','评审意见','评审人'){CL $n});$ed=@(foreach($n in '章节号','需求标题','新增或变更后内容','验收准则'){CL $n})
+        $rv=@(foreach($n in '评审结论','评审意见','评审人'){CL $n});$ed=@(foreach($n in '章节号','需求标题','新增或变更后内容','验收准则','需求属性'){CL $n})
         @(ReadSheets $path 'CR'|ForEach-Object {$c=$_.cells;$sk=$rv+@($skip|ForEach-Object {CL $_});if($modKeys -contains [string]$c[(CL '条目键')]){$sk+=$ed};(@($c.Keys|Where-Object {$sk -notcontains $_}|ForEach-Object {"$($_)=$($c[$_])"}) -join '|')})
     }
 
-    # 1. 人工方式重放示例（续跑方式 A：在 PR 表填答复）及常见错误拦截；基线带项目自定义列 G，合入时应原样保留
+    # 1. 人工方式重放示例（续跑方式 A：在 PR 表填答复）及常见错误拦截；基线带项目自定义列 I（G、H 为需求属性列），合入时应原样保留
     $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
-    foreach($n in '灯光_系统需求.xlsx','雨刮_系统需求.xlsx'){EditSheet (BaseFile $ws $n) '系统需求' {param($r)foreach($x in $r){if($x['C']){$x['G']='QM'}}}}
+    foreach($n in '灯光_系统需求.xlsx','雨刮_系统需求.xlsx'){EditSheet (BaseFile $ws $n) '系统需求' {param($r)foreach($x in $r){if($x['C']){$x['I']='QM'}}}}
     # 其他 CR 的资料放在各自目录中，不应混入本 CR
     $od=Join-Path $ws 'input\CR-OTHER';[void][IO.Directory]::CreateDirectory($od);[IO.File]::WriteAllText((Join-Path $od '其他CR.txt'),'其他 CR 的资料',$enc)
     $o=@(& $t run -Case $case) -join "`n"
@@ -220,11 +220,11 @@ try{
     Check ($md -like '*## 评审修改*' -and $md -like '*新增或变更后内容：「*」→「*') '合入说明应列出评审人对草案的改动'
     foreach($n in '灯光_系统需求.xlsx','雨刮_系统需求.xlsx'){
         $m=Join-Path $b "合入\$n"
-        Same (Rows $m '系统需求' @('G')) (Rows (Join-Path $exRuns "r02\合入\$n") '系统需求' @('G')) "合入后的 $n"
+        Same (Rows $m '系统需求' @('I')) (Rows (Join-Path $exRuns "r02\合入\$n") '系统需求' @('I')) "合入后的 $n"
         Check (@(ReadSheets $m '填写说明').Count -gt 5) "合入后的 $n 应保留「填写说明」页"
     }
     $g=@(ReadSheets (Join-Path $b '合入\雨刮_系统需求.xlsx') '系统需求')
-    Check ((@($g|Where-Object {$_.cells['C'] -ceq 'SYS_REQ_WIPE_001'})[0].cells['G'] -ceq 'QM') -and !(@($g|Where-Object {$_.cells['C'] -ceq 'SYS_REQ_WIPE_004'})[0].cells.Contains('G'))) '合入时应保留项目自定义列（原有行保留，新增行为空）'
+    Check ((@($g|Where-Object {$_.cells['C'] -ceq 'SYS_REQ_WIPE_001'})[0].cells['I'] -ceq 'QM') -and !(@($g|Where-Object {$_.cells['C'] -ceq 'SYS_REQ_WIPE_004'})[0].cells.Contains('I'))) '合入时应保留项目自定义列（原有行保留，新增行为空）'
     Check (Test-Path -LiteralPath (Join-Path $b '合入\合入说明.md')) '未生成合入说明'
     MustFail {& $t merge -Case $case} '已生成过合入结果' '重复合入'
     Check (@(& $t status -Case $case)[-1] -like '*已生成合入*') 'status 应显示已合入'
@@ -255,6 +255,16 @@ try{
     $row=@(ReadSheets (Join-Path (RunDir $ws 'r01') 'CR_CR-DEMO-01_r01.xlsx') 'CR'|Where-Object {$_.cells[(CL '条目键')] -ceq $c0.key})[0]
     Check ($row.cells[(CL '审核关注点')] -like '正文未变，仅调整验收准则*' -and $row.cells[(CL '变更前验收准则')] -ceq $b0.criterion -and $row.cells[(CL '验收准则')] -ceq $c0.criterion) "只调整验收准则的变更应进入 CR 并自动注明：$($row.cells[(CL '审核关注点')])"
 
+    # 3c. 旧版工具生成的轮次：不能直接合入；未完成的旧版轮次由 run 自动留档并按新版重做
+    function OldTool($dir){$f=Join-Path $dir 'meta\snapshot.json';$j=LoadJson $f;$j.tool='SYS2-v6';PutText $f (JsonText $j)}
+    OldTool (RunDir $ws 'r01')
+    MustFail {& $t merge -Case $case} '旧版工具' '合入旧版工具生成的轮次'
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
+    & $t pack -Case $case|Out-Null;SetReply $ws 'r01' $src $null;OldTool (RunDir $ws 'r01')
+    MustFail {& $t export -Case $case} '旧版工具' '导入旧版任务包的回复'
+    $o=@(& $t run -Case $case) -join "`n"
+    Check ($o -like '*旧版工具*' -and (LoadJson (Join-Path (RunDir $ws 'r01') 'meta\snapshot.json')).tool -ne 'SYS2-v6' -and @(Get-ChildItem -LiteralPath (Join-Path $ws "runs\$case\_未完成") -Directory).Count -eq 1) "run 应把旧版未完成轮次留档并按新版重做：$o"
+
     # 4. 模板表头与导出表头一致
     Same (Rows (Join-Path $root 'templates\CR表_模板.xlsx') 'CR') @((Rows $r1Ex 'CR')[0]) 'CR 表模板表头'
     Same (Rows (Join-Path $root 'templates\PR表_模板.xlsx') 'PR') @((Rows $p1Ex 'PR')[0]) 'PR 表模板表头'
@@ -264,6 +274,8 @@ try{
     $fixed=Join-Path $tmp '需求库\SYS';[void][IO.Directory]::CreateDirectory($fixed)
     foreach($n in '灯光_系统需求.xlsx','雨刮_系统需求.xlsx'){[IO.File]::Copy((Join-Path $root 'templates\系统需求基线_模板.xlsx'),(Join-Path $fixed $n),$true)}
     SetConfig $ws {param($c)$c.baseline_dir=$fixed}
+    MustFail {& $t pack -Case $case} '缺少需求属性列' '配置了需求属性但基线没有属性列'
+    SetConfig $ws {param($c)$c.attributes=@()}
     $lock=[IO.File]::Open((Join-Path $fixed '灯光_系统需求.xlsx'),'Open','ReadWrite','Read')
     try{& $t pack -Case $case|Out-Null}finally{$lock.Dispose()}
     $s=LoadJson (Join-Path (RunDir $ws 'r01') 'meta\snapshot.json')
@@ -303,6 +315,78 @@ try{
     $rid=$row.cells[(CL '系统需求ID')];$ratt=$row.cells[(CL '审核关注点')]
     Check ($rid -ceq 'SYS_REQ_WIPE_006' -and $ratt -like '*由 SYS_REQ_WIPE_004 改为 SYS_REQ_WIPE_006*') "已被基线占用的 ID 应自动改分配并注明：$rid $ratt"
     Check ((Overview (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx'))['ID 调整'] -like '*SYS_REQ_WIPE_006*') '概览页应列出 ID 调整'
+
+    # 5d. 废止、新建章节、需求属性、客户条款号、影响分析、占位词与措辞检查；合入后废止条目保留 ID、新章节插入正确位置
+    function Extra($r){
+        $r.changes+=[pscustomobject][ordered]@{key='C-WIPE-HIGH-DEL';op='delete';module='雨刮';target='SYS_REQ_WIPE_002';chapter='';chapter_title='';title='';text='';criterion='';attributes=(New-Object psobject);why='客户取消高速档（自检构造）';impact='高速刮刷相关测试用例作废';customer_ids=@();confidence='高';attention='';refs=@('D01-P0007')}
+        $r.changes+=[pscustomobject][ordered]@{key='C-EXTL-FOG';op='add';module='外灯';target='';chapter='1.3';chapter_title='雾灯';title='前雾灯点亮';text='当雾灯开关打开且近光灯点亮时，系统应尽量点亮前雾灯。';criterion='近光灯点亮时打开雾灯开关，前雾灯点亮。';attributes=[pscustomobject][ordered]@{'需求类型'='功能';'验证方法'='测试'};why='自检构造';impact='无';customer_ids=@('CN-012-1');confidence='中';attention='';refs=@('D01-P0007')}
+    }
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
+    & $t pack -Case $case|Out-Null
+    $bad=@(
+        @({param($r)Extra $r;$r.changes[-1].attributes.'验证方法'='目测'},'取值「目测」','需求属性取值不在配置中'),
+        @({param($r)Extra $r;$r.changes[-1].attributes.PSObject.Properties.Remove('验证方法')},'验证方法','新增条目缺少必填需求属性'),
+        @({param($r)Extra $r;$r.changes[-1].customer_ids=@('CN-999-9')},'未出现在其引用的客户来源中','编造客户条款号'),
+        @({param($r)Extra $r;$r.changes[-1].PSObject.Properties.Remove('impact')},'impact','缺少影响分析'),
+        @({param($r)Extra $r;$r.changes[-1].text='当雾灯开关打开时，系统应在待定时间内点亮前雾灯。'},'占位词','需求正文含占位词'),
+        @({param($r)Extra $r;$r.changes[-1].chapter_title=''},'chapter_title','新章节未给名称'),
+        @({param($r)Extra $r;$r.changes[-1].chapter='3.1'},'上级章节 3','新章节的上级章节不存在'),
+        @({param($r)Extra $r;$r.changes[-2].target='SYS_REQ_WIPE_099'},'废止条目','废止不存在的需求')
+    )
+    foreach($x in $bad){SetReply $ws 'r01' $src $x[0];MustFail {& $t export -Case $case} $x[1] $x[2]}
+    SetReply $ws 'r01' $src {param($r)Extra $r};& $t export -Case $case|Out-Null
+    $f=Join-Path (RunDir $ws 'r01') 'CR_CR-DEMO-01_r01.xlsx';$rows=@(ReadSheets $f 'CR')
+    $del=@($rows|Where-Object {$_.cells[(CL '条目键')] -ceq 'C-WIPE-HIGH-DEL'})[0];$fog=@($rows|Where-Object {$_.cells[(CL '条目键')] -ceq 'C-EXTL-FOG'})[0]
+    Check ($del.cells[(CL '操作')] -ceq '废止' -and $del.cells[(CL '新增或变更后内容')] -like '【已废止】当雨刮开关处于高速档*') '废止条目应进入 CR 并显示加前缀后的内容'
+    $fa=$fog.cells[(CL '审核关注点')]
+    Check ($fog.cells[(CL '需求属性')] -ceq '需求类型：功能；验证方法：测试' -and $fa -like '*新建章节 1.3「雾灯」*' -and $fa -like '*【自动检查】*尽量*' -and $fog.cells[(CL '客户来源与位置')] -like '客户条款：CN-012-1*' -and $fog.cells[(CL '影响分析')] -ceq '无') "新增条目的属性、新建章节、措辞检查与客户条款：$fa"
+    $ov=Overview $f
+    Check ($ov['CR 条目'] -like '*废止 1*' -and $ov['新建章节'] -like '*1.3 雾灯*' -and $ov['自动检查'] -like '1 条*') '概览页应统计废止、新建章节与自动检查'
+    # 合入：答复 PR 后第 2 轮带上同样的废止与新章节，全部采纳
+    [IO.File]::Copy($p1Ex,(Join-Path (RunDir $ws 'r01') 'PR_CR-DEMO-01_r01.xlsx'),$true)
+    & $t pack -Case $case|Out-Null;SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') {param($r)Extra $r};& $t export -Case $case|Out-Null
+    $cf=Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx'
+    EditSheet $cf 'CR' {param($r)foreach($x in $r){$x[(CL '评审结论')]='修改后采纳';$x[(CL '评审意见')]='自检';$x[(CL '评审人')]='自检'}}
+    MustFail {& $t merge -Case $case} '废止条目只能选' '废止条目选「修改后采纳」'
+    EditSheet $cf 'CR' {param($r)foreach($x in $r){$x[(CL '评审结论')]='采纳'};$y=@($r|Where-Object {$_[(CL '条目键')] -ceq 'C-EXTL-FOG'})[0];$y[(CL '需求属性')]='需求类型：功能；验证方法：目测'}
+    MustFail {& $t merge -Case $case} '取值「目测」' 'CR 表中的需求属性取值不在配置中'
+    EditSheet $cf 'CR' {param($r)$y=@($r|Where-Object {$_[(CL '条目键')] -ceq 'C-EXTL-FOG'})[0];$y[(CL '需求属性')]='需求类型：功能;验证方法:测试'}
+    & $t merge -Case $case|Out-Null
+    $lt=@(ReadSheets (Join-Path (RunDir $ws 'r02') '合入\灯光_系统需求.xlsx') '系统需求'|Select-Object -Skip 1)
+    $order=($lt|ForEach-Object {if($_.cells['C']){$_.cells['C']}else{"#$($_.cells['A'])"}}) -join ','
+    Check ($order -like '#1,#1.1,SYS_REQ_EXTL_001,#1.2,SYS_REQ_EXTL_002,#1.3,SYS_REQ_EXTL_003,#2,*') "新章节 1.3 应插在章节 2 之前：$order"
+    $fr=@($lt|Where-Object {$_.cells['C'] -ceq 'SYS_REQ_EXTL_003'})[0]
+    Check ($fr.cells['G'] -ceq '功能' -and $fr.cells['H'] -ceq '测试' -and $fr.cells['F'] -like '*客户条款 CN-012-1*' -and @($lt|Where-Object {$_.cells['A'] -ceq '1.3' -and !$_.cells['C']})[0].cells['B'] -ceq '雾灯') '合入应写入需求属性、客户条款与新章节标题'
+    $wr=@(ReadSheets (Join-Path (RunDir $ws 'r02') '合入\雨刮_系统需求.xlsx') '系统需求'|Where-Object {$_.cells['C'] -ceq 'SYS_REQ_WIPE_002'})[0]
+    Check ($wr.cells['D'] -like '【已废止】当雨刮开关处于高速档*' -and $wr.cells['F'] -like '*CR-DEMO-01*') '废止条目合入后应保留 ID、加前缀并追加来源'
+    Check ([IO.File]::ReadAllText((Join-Path (RunDir $ws 'r02') '合入\合入说明.md'),$enc) -like '*## 新建章节*1.3 雾灯*') '合入说明应列出新建章节'
+    # 已废止的需求不能再变更或废止
+    Copy-Item -Path (Join-Path (RunDir $ws 'r02') '合入\*.xlsx') -Destination (Join-Path $ws 'examples\灯光雨刮示例\baseline') -Force
+    & $t pack -Case $case|Out-Null
+    Check (@((LoadJson (Join-Path (RunDir $ws 'r03') 'meta\snapshot.json')).baseline|Where-Object {$_.id -ceq 'SYS_REQ_WIPE_002' -and $_.obsolete}).Count -eq 1) '基线中已废止的需求应被识别'
+    SetReply $ws 'r03' (Join-Path $exRuns 'r02\reply.json') {param($r)$r.changes=@([pscustomobject][ordered]@{key='C-X';op='change';module='雨刮';target='SYS_REQ_WIPE_002';text='当雨刮开关处于高速档时，系统应以高速刮刷。';criterion='高速档时以高速刮刷。';why='自检';impact='无';confidence='高';refs=@('D01-P0007')})+@($r.changes)}
+    MustFail {& $t export -Case $case} '已废止' '变更已废止的需求'
+
+    # 5e. 基线中的需求属性取值须在配置中；基线原有的占位词不妨碍对该需求的其他调整（改名去掉占位词也允许）；show 兼容旧版轮次
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws;$wf=BaseFile $ws '雨刮_系统需求.xlsx'
+    EditSheet $wf '系统需求' {param($r)$r[2]['G']='Function'}
+    MustFail {& $t pack -Case $case} '不在配置的取值' '基线中的需求属性取值不在配置中'
+    $tbdCr='电源 ON，按下洗涤开关，洗涤泵启动喷水（TBD）'
+    EditSheet $wf '系统需求' {param($r)$r[2]['G']='功能';$r[5]['B']='TBD 洗涤喷水';$r[5]['E']=$tbdCr}
+    & $t pack -Case $case|Out-Null
+    SetReply $ws 'r01' $src {param($r)$r.changes[0].criterion=$tbdCr;$r.changes[0].title='洗涤喷水'}
+    & $t export -Case $case|Out-Null
+    $f=Join-Path (RunDir $ws 'r01') 'CR_CR-DEMO-01_r01.xlsx'
+    $row=@(ReadSheets $f 'CR'|Where-Object {$_.cells[(CL '条目键')] -ceq 'C-WIPE-WASH-START'})[0]
+    Check ($row.cells[(CL '需求标题')] -ceq 'TBD 洗涤喷水 → 洗涤喷水' -and $row.cells[(CL '验收准则')] -ceq $tbdCr) '基线原有占位词不应阻止变更与改名'
+    # 模拟旧版工具生成的轮次（CR 表没有需求属性、影响分析列）
+    $old=@($crH|Where-Object {@('需求属性','影响分析') -cnotcontains $_})
+    $ov=@(ReadSheets $f '概览'|Select-Object -Skip 1|ForEach-Object {,@([string]$_.cells['A'],[string]$_.cells['B'])})
+    $cr=@(ReadSheets $f 'CR'|Select-Object -Skip 1|ForEach-Object {$c=$_.cells;,@(foreach($n in $old){[string]$c[(CL $n)]})})
+    [IO.File]::Delete($f);WriteWorkbook $f @(@{name='概览';headers=@('项目','内容');widths=@(16,110);rows=$ov},@{name='CR';headers=$old;widths=@($old|ForEach-Object {20});rows=$cr})
+    OldTool (RunDir $ws 'r01')
+    $o=@(& $t show -Case $case) -join "`n"
+    Check ($o -like '*旧版工具*' -and $o -like '*SYS_REQ_WIPE_003*') "show 应能显示旧版轮次：$o"
 
     # 6. 客户输入格式：GB18030 文本、CSV、带修订和标题样式的 Word、含公式的 Excel、不支持的格式
     $fd=Join-Path $tmp 'formats';[void][IO.Directory]::CreateDirectory($fd)
@@ -465,7 +549,7 @@ try{
     foreach($m in [regex]::Matches($md,'\]\((\.\./[^)]+)\)')){Check (Test-Path -LiteralPath (Join-Path (Split-Path $sk) $m.Groups[1].Value)) "技能文件引用的文档不存在：$($m.Groups[1].Value)"}
     }
 
-    '自检通过：示例两轮重放一致；人工方式与 AI 接口方式（含鉴权、重试、自动修正、截断后分组、未认领内容自动提 PR、分组续跑）均可用；续跑方式 A、B 均可用；Word／Excel／CSV／文本（含 GB18030、修订、公式、图形提示、自动编号、删除线与标色、批注、表头与合并单元格、隐藏行与隐藏工作表）读取正确；章节与标题、置信度、漏处理来源、编造来源、未变化条目、token 不符、无依据关闭 PR 等均被拦截；只调整验收准则的变更可进入 CR 并自动注明；基线标准格式（表头、章节层级、需求所属章节、ID 前缀）检查有效；合入生成的新版基线与示例一致，保留自定义列与其他工作表，未审核、改动工具生成的列、改动草案却选「采纳」、基线已变化、有未决 PR 时拒绝合入，评审改动写入合入说明；CR／PR 表带工作表保护；基线可放在固定位置，文档被占用时仍可读取，缺失时给出提示；客户资料按 CR 分目录读取，发给 AI 的输入数据紧凑完整；并行 CR 的候选 ID 预留、被占用后自动改分配；show 输出与 Copilot 技能文件格式正确。'
+    '自检通过：示例两轮重放一致；人工方式与 AI 接口方式（含鉴权、重试、自动修正、截断后分组、未认领内容自动提 PR、分组续跑）均可用；续跑方式 A、B 均可用；Word／Excel／CSV／文本（含 GB18030、修订、公式、图形提示、自动编号、删除线与标色、批注、表头与合并单元格、隐藏行与隐藏工作表）读取正确；章节与标题、置信度、漏处理来源、编造来源、未变化条目、token 不符、无依据关闭 PR 等均被拦截；只调整验收准则的变更可进入 CR 并自动注明；废止（保留 ID、加【已废止】前缀、不可再变更）、新建章节（按章节号插入）、需求属性（枚举校验并写入属性列）、客户条款号核对、影响分析必填、占位词拦截与措辞提示均有效；基线标准格式（表头、章节层级、需求所属章节、ID 前缀）检查有效；合入生成的新版基线与示例一致，保留自定义列与其他工作表，未审核、改动工具生成的列、改动草案却选「采纳」、基线已变化、有未决 PR 时拒绝合入，评审改动写入合入说明；CR／PR 表带工作表保护；基线可放在固定位置，文档被占用时仍可读取，缺失时给出提示；客户资料按 CR 分目录读取，发给 AI 的输入数据紧凑完整；并行 CR 的候选 ID 预留、被占用后自动改分配；旧版工具生成的轮次不能直接合入，未完成的由 run 自动重做；show 输出与 Copilot 技能文件格式正确。'
 }finally{
     $env:SYS2_SELFTEST_KEY=$oldKey
     if($job){[IO.File]::WriteAllText((Join-Path $tmp 'mock\stop.txt'),'stop');$null=Wait-Job $job -Timeout 10;Remove-Job $job -Force -ErrorAction SilentlyContinue}

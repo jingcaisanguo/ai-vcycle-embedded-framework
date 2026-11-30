@@ -1,6 +1,6 @@
 ---
 name: sys2-req
-description: 'SYS.2 系统需求分析（汽车电子 V 模型）：把客户资料（Word／Excel／CSV／文本，完整功能规格或变更通知、变更清单、邮件）与按功能模块划分的系统需求基线 Excel 比对，拆解出 CR 表（新增、变更的系统需求）和 PR 表（待澄清问题）；支持 PR 答复后续跑、查看结果、审核后合入生成新版基线 Excel。当用户提到系统需求拆解、客户需求或变更分析、CR／PR、SYS.2、sys2.ps1、合入基线时使用。'
+description: 'SYS.2 系统需求分析（汽车电子 V 模型）：把客户资料（Word／Excel／PDF／CSV／文本，完整功能规格或变更通知、变更清单、邮件）与按功能模块划分的系统需求基线 Excel 比对，拆解出 CR 表（新增、变更、废止的系统需求）和 PR 表（待澄清问题）；支持 PR 答复后续跑、查看结果、审核后合入生成新版基线 Excel。当用户提到系统需求拆解、客户需求或变更分析、CR／PR、SYS.2、sys2.ps1、合入基线时使用。'
 argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合入]'
 ---
 
@@ -59,7 +59,7 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
    - 每个 `sources[].ref` 都必须出现在 `changes`、`questions` 或 `other` 中的某一条里；
    - 参数缺失、含糊、冲突时提 PR，不凭经验补全；
    - 续轮时，上一轮的每个 PR 要么以原编号继续列入 `questions`，要么列入 `resolved`；同一语义对象沿用上一轮的 `key`；
-   - 每条 `changes` 都要给出 `confidence`（高／中／低）和 `attention`；
+   - 每条 `changes` 都要给出 `confidence`（高／中／低）、`attention` 和 `impact`（影响分析）；`customer_ids` 只写原文中确实出现的客户条款号；配置了需求属性时按 `project.attributes` 给出 `attributes`；
    - 新增条目不要自己编需求 ID，ID 由脚本分配（会避开其他 CR 已分配的 ID）；
    - `token` 原样复制 `task.md` 中「## 本轮 token」下的 64 位值。
 3. 把回复写入 `runs/<CR>/rNN/reply.json`：文件只含一个 JSON 对象，不加说明文字，UTF-8 编码。
@@ -72,7 +72,7 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
 
 运行 `show -Case <CR>`，用几句话向用户汇报：
 
-- CR 条数（新增、变更），以及 AI 置信度分布；
+- CR 条数（新增、变更、废止），以及 AI 置信度分布、新建章节和【自动检查】提示；
 - 建议优先审核的条目：置信度为中、低的条目，以及有审核关注点的条目；
 - 未决 PR：逐条列出问题和建议选项；
 - 读取提示（如修订、图片未读取），提醒用户核对原文；

@@ -1,5 +1,5 @@
 {
-    "token":  "131b1026de94a2e9c59ebb2fe9734c300bffe094cfc43cbdd55fa5e9c0207691",
+    "token":  "8e5ff6be703c6c9b721f915b738c46ebd0cce3ef83ec7cf5bcdd9648fcff2ebe",
     "changes":  [
                     {
                         "key":  "C-WIPE-WASH-START",
@@ -7,10 +7,18 @@
                         "module":  "雨刮",
                         "target":  "SYS_REQ_WIPE_003",
                         "chapter":  "",
+                        "chapter_title":  "",
                         "title":  "洗涤喷水",
                         "text":  "当洗涤开关被持续按下 0.5 s 以上且电源模式为 ON 时，系统应启动洗涤泵喷水。",
                         "criterion":  "电源 ON 时，分别以短于和长于 0.5 s 的时长按下洗涤开关：前者洗涤泵不启动，后者洗涤泵启动。",
+                        "attributes":  {
+
+                                       },
                         "why":  "CN-012-1 为洗涤泵启动增加了 0.5 s 的按下时长条件。",
+                        "impact":  "洗涤启动增加 0.5 s 按压时长条件：洗涤相关系统测试用例需更新；新增的洗涤联动刮刷、洗涤后刮以本条为前提。",
+                        "customer_ids":  [
+                                             "CN-012-1"
+                                         ],
                         "confidence":  "高",
                         "attention":  "",
                         "refs":  [
@@ -23,10 +31,19 @@
                         "module":  "雨刮",
                         "target":  "",
                         "chapter":  "1.2",
+                        "chapter_title":  "",
                         "title":  "洗涤同步刮刷",
                         "text":  "当洗涤泵因洗涤开关而启动时，系统应同时以低速连续刮刷，直至洗涤开关松开。",
                         "criterion":  "电源 ON 时按下洗涤开关超过 0.5 s，洗涤泵启动期间雨刮以低速连续刮刷。",
+                        "attributes":  {
+                                           "需求类型":  "功能",
+                                           "验证方法":  "测试"
+                                       },
                         "why":  "CN-012-1 要求洗涤时同步低速刮刷，基线中无对应条目。",
+                        "impact":  "新增洗涤联动刮刷，与低速刮刷 SYS_REQ_WIPE_001 共用低速输出，需确认两者同时请求时的仲裁。",
+                        "customer_ids":  [
+                                             "CN-012-1"
+                                         ],
                         "confidence":  "中",
                         "attention":  "由同一条款 CN-012-1 拆出「洗涤同步刮刷」「洗涤后刮」两条，请确认拆分粒度",
                         "refs":  [
@@ -39,10 +56,19 @@
                         "module":  "雨刮",
                         "target":  "",
                         "chapter":  "1.2",
+                        "chapter_title":  "",
                         "title":  "洗涤后刮",
                         "text":  "当洗涤联动刮刷期间洗涤开关松开时，系统应继续以低速刮刷 3 次后停止。",
                         "criterion":  "洗涤联动刮刷中松开洗涤开关，雨刮继续低速完成 3 次刮刷后回到停止位。",
+                        "attributes":  {
+                                           "需求类型":  "功能",
+                                           "验证方法":  "测试"
+                                       },
                         "why":  "CN-012-1 的后刮要求；与洗涤同步刮刷拆为两条，以便分别验证。",
+                        "impact":  "新增洗涤后刮，影响雨刮停止逻辑；需新增对应系统测试用例。",
+                        "customer_ids":  [
+                                             "CN-012-1"
+                                         ],
                         "confidence":  "中",
                         "attention":  "由同一条款 CN-012-1 拆出「洗涤同步刮刷」「洗涤后刮」两条，请确认拆分粒度",
                         "refs":  [
@@ -55,10 +81,18 @@
                         "module":  "外灯",
                         "target":  "SYS_REQ_EXTL_002",
                         "chapter":  "",
+                        "chapter_title":  "",
                         "title":  "近光灯开路诊断",
                         "text":  "当近光灯驱动回路开路持续 200 ms 时，系统应判定近光灯开路故障，并请求仪表点亮灯光故障指示灯。",
                         "criterion":  "分别注入持续时间短于和长于 200 ms 的近光灯开路：前者不判定故障，后者判定故障并请求点亮灯光故障指示灯。",
+                        "attributes":  {
+
+                                       },
                         "why":  "CN-012-2 将开路故障判定时间由 100 ms 调整为 200 ms；客户邮件确认其余处理不变。",
+                        "impact":  "近光灯开路故障判定时间由 100 ms 改为 200 ms：诊断参数与故障注入测试用例需更新，故障指示灯处理不变。",
+                        "customer_ids":  [
+                                             "CN-012-2"
+                                         ],
                         "confidence":  "高",
                         "attention":  "",
                         "refs":  [
