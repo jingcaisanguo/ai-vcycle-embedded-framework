@@ -300,7 +300,7 @@
     "prompt_files":  [
                          {
                              "file":  "prompts/common/sys2.md",
-                             "sha256":  "b94c6dfbaad45d7780dcc1fc06f15cf66e3782226f8760c1138784e6d309319a"
+                             "sha256":  "09f126540d0422eb21683f812d4c430524876fff68cc2a81b1e383b1be66c394"
                          },
                          {
                              "file":  "prompts/common/reply-format.json",

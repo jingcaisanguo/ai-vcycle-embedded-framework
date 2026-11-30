@@ -36,7 +36,7 @@
 01_SYS2_REQ/ … 10_SYS5_VT/
 ```
 
-- 运行环境：Windows PowerShell 5.1（Windows 自带）。读写 Office 文件不需要安装 Office；只有读取 `.doc`／`.xls`／`.rtf` 等旧格式时才用到本机 Office。
+- 运行环境：Windows PowerShell 5.1（Windows 自带）。读写 Office 文件不需要安装 Office；只有读取 `.doc`／`.xls`／`.rtf` 等旧格式和 PDF 时才用到本机 Office。
 - 项目数据（各步骤的 `runs/`、`input/` 下的资料）默认不提交，见 `.gitignore`。
 - 每个步骤带自检脚本（如 `01_SYS2_REQ/tools/selftest.ps1`），提交前请运行，推送后 GitHub Actions 也会自动运行。
 - 最终输出均为 Excel 等通用文件；之后转存到项目使用的何种工具，由项目自行决定。

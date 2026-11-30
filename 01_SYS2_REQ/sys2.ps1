@@ -21,10 +21,17 @@ $Sys2Version='SYS2-v7'
 . (Join-Path $root 'tools\Inputs.ps1')
 . (Join-Path $root 'tools\AiClient.ps1')
 
-$crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线文档','章节号','系统需求ID','需求标题','变更前内容','新增或变更后内容','验收准则','变更理由','审核关注点','客户来源与位置','评审结论','评审意见','评审人')
-$crW=@(16,8,22,8,10,10,20,9,24,22,46,52,40,36,30,44,14,30,12)
+$crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线文档','章节号','系统需求ID','需求标题','变更前内容','新增或变更后内容','变更前验收准则','验收准则','变更理由','审核关注点','客户来源与位置','评审结论','评审意见','评审人')
+$crW=@(16,8,22,8,10,10,20,9,24,22,46,52,36,40,36,30,44,14,30,12)
 $prH=@('CR编号','轮次','PR编号','模块','待澄清问题','影响范围','客户来源与位置','建议选项（可空）','项目方答复','答复人','修订输入位置（可空）')
 $prW=@(16,8,22,10,50,40,44,40,48,16,30)
+# 评审人可编辑的列（工作表其余单元格锁定；保护不设密码，仅防误改）
+$crEdit=@('章节号','需求标题','新增或变更后内容','验收准则','变更理由','审核关注点','评审结论','评审意见','评审人')
+$prEdit=@('项目方答复','答复人','修订输入位置（可空）')
+# 合入时与 AI 草案比对、评审人改动后须选「修改后采纳」的列
+$crReviewEdit=@('章节号','需求标题','新增或变更后内容','验收准则')
+function CI($name){$i=[array]::IndexOf($crH,$name);if($i -lt 0){throw "CR 表没有「$name」列"};$i}
+function ColNums($headers,$names){@(foreach($n in $names){$i=[array]::IndexOf($headers,$n);if($i -lt 0){throw "表头没有「$n」列"};$i+1})}
 $confLevels=@('高','中','低')
 # 固化的格式：基线标准格式（工作表名与 A–F 列）、评审结论取值、追溯页
 $BaseSheet='系统需求'
@@ -32,6 +39,8 @@ $BH=[ordered]@{chapter='章节号';title='标题';id='需求ID';text='需求内�
 $reviewValues=@('采纳','修改后采纳','退回')
 $trH=@('来源编号','客户文件','位置','原文','处理结果','对应条目','说明')
 $trW=@(12,30,22,60,12,30,44)
+function CrSheet($rows){@{name='CR';headers=$crH;widths=$crW;rows=$rows;highlight=@(@{col=(CI 'AI置信度')+1;values=[ordered]@{'低'=0;'中'=1}});dropdown=@(@{col=(CI '评审结论')+1;list=$reviewValues});editable=(ColNums $crH $crEdit);protect=$true}}
+function PrSheet($rows){@{name='PR';headers=$prH;widths=$prW;rows=$rows;editable=(ColNums $prH $prEdit);protect=$true}}
 
 function Need($o,$fields,$where){
     foreach($f in $fields){
@@ -326,8 +335,8 @@ function BuildOutputs($snap,$reply,$scope){
         }
         $names -join '；'
     }
-    $base=@{};$baseCh=@{};$baseTi=@{};$baseFile=@{};$taken=@{};$alloc=[ordered]@{};$max=@{};$chSet=@{};$docRank=@{}
-    foreach($b in @($snap.baseline)){if($b){$base[$b.id]=$b.text;$baseCh[$b.id]=[string]$b.chapter;$baseTi[$b.id]=[string]$b.title;$baseFile[$b.id]=[string]$b.file;$taken[$b.id]=$true}}
+    $base=@{};$baseCr=@{};$baseCh=@{};$baseTi=@{};$baseFile=@{};$taken=@{};$alloc=[ordered]@{};$max=@{};$chSet=@{};$docRank=@{}
+    foreach($b in @($snap.baseline)){if($b){$base[$b.id]=$b.text;$baseCr[$b.id]=[string]$b.criterion;$baseCh[$b.id]=[string]$b.chapter;$baseTi[$b.id]=[string]$b.title;$baseFile[$b.id]=[string]$b.file;$taken[$b.id]=$true}}
     $k=0;foreach($d in @($snap.baselines)){if($d){$docRank[$d.file]=$k++;$chSet[$d.file]=@{};foreach($c in @($d.chapters)){if($c){$chSet[$d.file][$c.chapter]=$true}}}}
     if($snap.previous_register){foreach($a in @($snap.previous_register.allocations)){if($a){$alloc[$a.key]=$a;$taken[$a.id]=$true}}}
     $resv=@{};foreach($x in @(Arr $snap.reserved)){$resv[$x.id]=$x.case;$taken[$x.id]=$true}
@@ -348,7 +357,7 @@ function BuildOutputs($snap,$reply,$scope){
         if($scope -and $scope -cnotcontains $c.module){throw "条目 $($c.key) 的模块 $($c.module) 超出本子任务范围（$($scope -join '、')）；其他模块的内容请写入 other，kind 为 out_of_scope"}
         if($confLevels -cnotcontains $c.confidence){throw "条目 $($c.key) 的 confidence 须为 高、中 或 低"}
         foreach($f in 'chapter','title','attention'){if($null -ne $c.$f -and $c.$f -isnot [string]){throw "条目 $($c.key) 的 $f 须为文本"}}
-        $m=$modules[$c.module];$before='';$idNote=''
+        $m=$modules[$c.module];$before='';$beforeCr='';$idNote=''
         $ch=([string]$c.chapter).Trim();$ti=([string]$c.title).Trim()
         switch -CaseSensitive ($c.op){
             'change'{
@@ -356,9 +365,12 @@ function BuildOutputs($snap,$reply,$scope){
                 if(!$id -or !$base.ContainsKey($id)){throw "变更条目 $($c.key) 必须引用基线中已有的需求 ID：$id"}
                 if($id -cnotmatch ('^'+[regex]::Escape($m.prefix)+'[0-9]+$')){throw "变更条目 $($c.key) 的 ID $id 与所选模块 $($c.module) 的前缀不符"}
                 if($ch -and $ch -cne $baseCh[$id]){throw "变更条目 $($c.key) 不调整章节（$id 原属章节 $($baseCh[$id])），chapter 请留空；如需调整章节，请在 attention 中说明"}
-                $before=$base[$id]
-                if($before.Trim() -ceq $c.text.Trim()){throw "条目 $($c.key) 内容与基线 $id 相同，应列为 unchanged，不进入 CR"}
-                $ch=$baseCh[$id];$old=$baseTi[$id];$doc=$baseFile[$id]
+                $before=$base[$id];$beforeCr=$baseCr[$id];$old=$baseTi[$id]
+                # 正文、验收准则、标题任一变化即为变更；只调整验收准则或标题时自动注明
+                $same=[ordered]@{'正文'=($before.Trim() -ceq $c.text.Trim());'验收准则'=($beforeCr.Trim() -ceq $c.criterion.Trim());'标题'=(!$ti -or $ti -ceq $old)}
+                if($same['正文'] -and $same['验收准则'] -and $same['标题']){throw "条目 $($c.key) 的正文、验收准则和标题均与基线 $id 相同，应列为 unchanged，不进入 CR"}
+                if($same['正文']){$idNote="正文未变，仅调整$((@($same.Keys|Where-Object {!$same[$_]})) -join '和')"}
+                $ch=$baseCh[$id];$doc=$baseFile[$id]
                 $ti=if(!$ti -or $ti -ceq $old){$old}elseif($old){"$old → $ti"}else{$ti}
                 $op='变更';$stat.chgs++
             }
@@ -394,9 +406,12 @@ function BuildOutputs($snap,$reply,$scope){
         $stat.conf[$c.confidence]++;$stat.byModule[$c.module]=1+[int]$stat.byModule[$c.module]
         & $mark $c.refs $op "$id（$($c.key)）" $c.why
         $att=(@($idNote,([string]$c.attention).Trim())|Where-Object {$_}) -join '；'
-        $cr.Add(@($cfg.case,$snap.run,$c.key,$op,$c.confidence,$c.module,$doc,$ch,$id,$ti,$before,$c.text,$c.criterion,$c.why,$att,$rt,'','',''))
+        $row=@{'CR编号'=$cfg.case;'轮次'=$snap.run;'条目键'=$c.key;'操作'=$op;'AI置信度'=$c.confidence;'模块'=$c.module;'基线文档'=$doc;'章节号'=$ch;'系统需求ID'=$id;'需求标题'=$ti
+            '变更前内容'=$before;'新增或变更后内容'=$c.text;'变更前验收准则'=$beforeCr;'验收准则'=$c.criterion;'变更理由'=$c.why;'审核关注点'=$att;'客户来源与位置'=$rt}
+        $cr.Add(@(foreach($h in $crH){[string]$row[$h]}))
     }
-    $sorted=@(foreach($r in $cr){[pscustomobject]@{d=('{0:D3}' -f [int]$docRank[$r[6]]);k=(ChapterKey $r[7]);id=$r[8];r=$r}})|Sort-Object d,k,id
+    $iDoc=CI '基线文档';$iCh=CI '章节号';$iId=CI '系统需求ID'
+    $sorted=@(foreach($r in $cr){[pscustomobject]@{d=('{0:D3}' -f [int]$docRank[$r[$iDoc]]);k=(ChapterKey $r[$iCh]);id=$r[$iId];r=$r}})|Sort-Object d,k,id
     $crRows=New-Object 'System.Collections.Generic.List[object]';foreach($x in $sorted){$crRows.Add($x.r)}
 
     $open=@{};$closed=@{};$oldQ=@{}
@@ -467,10 +482,10 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
     try{
         WriteWorkbook (Join-Path $stage $crName) @(
             @{name='概览';headers=@('项目','内容');widths=@(16,110);rows=$overview;keyBold=$true},
-            @{name='CR';headers=$crH;widths=$crW;rows=$res.cr;highlight=@(@{col=5;values=[ordered]@{'低'=0;'中'=1}});dropdown=@(@{col=17;list=$reviewValues})},
+            (CrSheet $res.cr),
             @{name='追溯';headers=$trH;widths=$trW;rows=$res.trace;highlight=@(@{col=5;values=[ordered]@{'PR'=1}})}
         )
-        if($res.pr.Count){WriteBook (Join-Path $stage $prName) 'PR' $prH $prW $res.pr}
+        if($res.pr.Count){WriteWorkbook (Join-Path $stage $prName) @(PrSheet $res.pr)}
         $reg=[ordered]@{case=$cfg.case;run=$run;how=$how;changes=$reply.changes;questions=$reply.questions;resolved=$reply.resolved;allocations=@($res.alloc.Values);handoff=$reply.handoff}
         PutText (Join-Path $stage 'register.json') (JsonText $reg)
         [IO.File]::Move((Join-Path $stage $crName),(Join-Path $rd $crName))
@@ -572,6 +587,7 @@ function ExportRound($rd){
 }
 
 # ---------- 合入：按审核后的 CR 表生成新版基线（标准格式），不修改需求库中的原文件 ----------
+function MdCell($t){[string]$t -replace '\r?\n','<br>'}
 function MergeRound($rd){
     $name=Split-Path $rd -Leaf
     if(!(IsExported $rd)){throw "$name 尚未完成，不能合入"}
@@ -591,30 +607,33 @@ function MergeRound($rd){
     }
     $reply=ParseReply ([IO.File]::ReadAllText((Join-Path $rd 'reply.json'),$enc))
     $res=BuildOutputs $snap $reply $null
-    $expect=@{};foreach($r in $res.cr){$expect[[string]$r[2]]=$r}
+    $expect=@{};foreach($r in $res.cr){$e=[ordered]@{};for($i=0;$i -lt $crH.Count;$i++){$e[$crH[$i]]=[string]$r[$i]};$expect[$e['条目键']]=$e}
     $srcMap=@{};foreach($s in @($snap.sources)){$srcMap[$s.ref]=$s}
     $refsOf=@{};foreach($c in @($reply.changes)){$refsOf[$c.key]=@($c.refs)}
     $chOf=@{};foreach($b in @($snap.baselines)){$chOf[$b.file]=@(@($b.chapters)|Where-Object {$_}|ForEach-Object chapter)}
 
     # 读取审核后的 CR 表：工具生成的列不可修改，可编辑章节号（仅新增）、需求标题、正文、验收准则与评审列
     $crFile=Join-Path $rd (OutName 'CR' $name)
-    $fixedCols=@(0,1,3,4,5,6,8,10,15)
+    $fixed=@($crH|Where-Object {$crEdit -cnotcontains $_ -and $_ -cne '条目键'})
     $got=@{};$items=@()
     foreach($row in (RecordRows $crFile 'CR' $crH)){
         $v=$row.data;$k=$v['条目键'].Trim();$at="CR 表第 $($row.row) 行（$k）"
         if(!$k -and !(@($v.Values|Where-Object {$_.Trim()}).Count)){continue}
         if(!$expect.ContainsKey($k) -or $got.ContainsKey($k)){throw "$($at)：条目键被修改或重复。请保留工具生成的全部行，只修改可编辑的列。"}
         $got[$k]=$true;$e=$expect[$k]
-        foreach($i in $fixedCols){if($v[$crH[$i]].Trim() -cne ([string]$e[$i]).Trim()){throw "$($at)：「$($crH[$i])」列由工具生成，不可修改"}}
+        foreach($n in $fixed){if($v[$n].Trim() -cne $e[$n].Trim()){throw "$($at)：「$n」列由工具生成，不可修改"}}
         $concl=$v['评审结论'].Trim();$who=$v['评审人'].Trim()
         if($reviewValues -cnotcontains $concl){throw "$($at)：「评审结论」须为 $($reviewValues -join '／')$(if($concl){"（现为「$concl」）"}else{'（未填写）'})。全部条目审核后才能合入。"}
         if(!$who){throw "$($at)：未填写评审人"}
         if($concl -ceq '修改后采纳' -and !$v['评审意见'].Trim()){throw "$($at)：「修改后采纳」须在「评审意见」中说明修改内容"}
-        $it=[pscustomobject]@{key=$k;op=$e[3];doc=$e[6];id=$e[8];chapter=$v['章节号'].Trim();title=$v['需求标题'].Trim();text=$v['新增或变更后内容'].Trim();criterion=$v['验收准则'].Trim();concl=$concl;who=$who}
+        # 评审人改动了 AI 草案时须明确选「修改后采纳」，改动前后写入合入说明
+        $diff=@(foreach($n in $crReviewEdit){$a=$e[$n].Trim();$b=$v[$n].Trim();if($a -cne $b){[pscustomobject]@{col=$n;from=$a;to=$b}}})
+        if($diff.Count -and $concl -ceq '采纳'){throw "$($at)：已修改「$((@($diff|ForEach-Object col)) -join '」「')」，评审结论请选「修改后采纳」并在「评审意见」中说明；如不想修改，请恢复为工具生成的内容"}
+        $it=[pscustomobject]@{key=$k;op=$e['操作'];doc=$e['基线文档'];id=$e['系统需求ID'];chapter=$v['章节号'].Trim();title=$v['需求标题'].Trim();text=$v['新增或变更后内容'].Trim();criterion=$v['验收准则'].Trim();concl=$concl;who=$who;diff=$diff;note=$v['评审意见'].Trim()}
         if($concl -cne '退回'){
             if(!$it.text){throw "$($at)：「新增或变更后内容」不能为空"}
             if($it.op -ceq '变更'){
-                if($it.chapter -cne [string]$e[7]){throw "$($at)：变更条目不调整章节，章节号应为 $($e[7])"}
+                if($it.chapter -cne $e['章节号']){throw "$($at)：变更条目不调整章节，章节号应为 $($e['章节号'])"}
                 if($it.title.Contains(' → ')){$it.title=$it.title.Substring($it.title.LastIndexOf(' → ')+3).Trim()}
             }else{
                 $set=@($chOf[$it.doc])
@@ -668,6 +687,15 @@ function MergeRound($rd){
         if(!$docRows.Count){$md+='| （无可合入条目） | | | |'}
         $md+=@('','## 条目','','| 系统需求ID | 操作 | 基线文档 | 章节号 | 评审结论 | 评审人 |','|---|---|---|---|---|---|')
         foreach($it in @($items|Sort-Object doc,id)){$md+="| $($it.id) | $($it.op) | $($it.doc) | $($it.chapter) | $($it.concl) | $($it.who) |"}
+        $mod=@($items|Where-Object {$_.concl -ceq '修改后采纳'})
+        if($mod.Count){
+            $md+=@('','## 评审修改','','以下为评审人对 AI 草案的改动（合入时以改动后的内容为准）：','')
+            foreach($it in @($mod|Sort-Object doc,id)){
+                $md+="- **$($it.id)**（$($it.key)，$($it.who)）：$($it.note)"
+                if(!$it.diff.Count){$md+='  - 未改动表中内容（仅在评审意见中说明）'}
+                foreach($d in $it.diff){$md+="  - $($d.col)：「$(MdCell $d.from)」→「$(MdCell $d.to)」"}
+            }
+        }
         if($notes.Count){$md+=@('','## 提示','');foreach($n in ($notes|Select-Object -Unique)){$md+="- $n"}}
         $md+=@('','## 下一步','',
             '1. 核对新版基线：新增条目已按章节号插入对应章节末尾，变更条目在原行更新，「来源追溯」列已追加本 CR 的客户来源；项目自定义列和其他工作表原样保留。',
@@ -712,6 +740,7 @@ if($Action -eq 'show'){
         "[$($v['操作'])｜置信度 $($v['AI置信度'])] $($v['系统需求ID']) $($v['需求标题'])（$($v['基线文档']) 章节 $($v['章节号'])）"
         if($v['变更前内容']){"    变更前：$($v['变更前内容'])"}
         "    内容：$($v['新增或变更后内容'])"
+        if($v['变更前验收准则'] -and $v['变更前验收准则'] -cne $v['验收准则']){"    原验收：$($v['变更前验收准则'])"}
         "    验收：$($v['验收准则'])"
         if($v['审核关注点']){"    关注点：$($v['审核关注点'])"}
         if($v['评审结论']){"    评审：$($v['评审结论'])（$($v['评审人'])）$($v['评审意见'])"}

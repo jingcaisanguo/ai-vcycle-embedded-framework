@@ -12,6 +12,9 @@ $exRuns=Join-Path $ex 'runs\CR-DEMO-01'
 $case='CR-DEMO-01'
 $tmp=Join-Path ([IO.Path]::GetTempPath()) ('sys2-selftest-'+[guid]::NewGuid().ToString('N'))
 $prH=@('CR编号','轮次','PR编号','模块','待澄清问题','影响范围','客户来源与位置','建议选项（可空）','项目方答复','答复人','修订输入位置（可空）')
+$crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线文档','章节号','系统需求ID','需求标题','变更前内容','新增或变更后内容','变更前验收准则','验收准则','变更理由','审核关注点','客户来源与位置','评审结论','评审意见','评审人')
+# CR 表列名 → 列字母
+function CL($name){$i=[array]::IndexOf($crH,$name);if($i -lt 0){throw "CR 表没有「$name」列"};ColumnName ($i+1)}
 
 function NewWs($customerDir){
     $ws=Join-Path $tmp ([guid]::NewGuid().ToString('N'))
@@ -130,9 +133,10 @@ try{
     $r1Ex=Join-Path $exRuns 'r01\CR_CR-DEMO-01_r01.xlsx';$p1Ex=Join-Path $exRuns 'r01\PR_CR-DEMO-01_r01.xlsx';$r2Ex=Join-Path $exRuns 'r02\CR_CR-DEMO-01_r02.xlsx'
     $exAnswers=@{};foreach($row in (ReadSheets $p1Ex 'PR'|Select-Object -Skip 1)){$exAnswers[[string]$row.cells['C']]=@([string]$row.cells['I'],[string]$row.cells['J'],[string]$row.cells['K'])}
     # 示例第 2 轮 CR 表已完成审核：比较时忽略评审列，以及「修改后采纳」条目被评审人改动的正文
-    $modKeys=@(ReadSheets $r2Ex 'CR'|Where-Object {$_.cells['Q'] -ceq '修改后采纳'}|ForEach-Object {[string]$_.cells['C']})
+    $modKeys=@(ReadSheets $r2Ex 'CR'|Where-Object {$_.cells[(CL '评审结论')] -ceq '修改后采纳'}|ForEach-Object {[string]$_.cells[(CL '条目键')]})
     function CrRows($path,[string[]]$skip=@()){
-        @(ReadSheets $path 'CR'|ForEach-Object {$c=$_.cells;$sk=@('Q','R','S')+$skip;if($modKeys -contains [string]$c['C']){$sk+='L'};(@($c.Keys|Where-Object {$sk -notcontains $_}|ForEach-Object {"$($_)=$($c[$_])"}) -join '|')})
+        $rv=@(foreach($n in '评审结论','评审意见','评审人'){CL $n});$ed=@(foreach($n in '章节号','需求标题','新增或变更后内容','验收准则'){CL $n})
+        @(ReadSheets $path 'CR'|ForEach-Object {$c=$_.cells;$sk=$rv+@($skip|ForEach-Object {CL $_});if($modKeys -contains [string]$c[(CL '条目键')]){$sk+=$ed};(@($c.Keys|Where-Object {$sk -notcontains $_}|ForEach-Object {"$($_)=$($c[$_])"}) -join '|')})
     }
 
     # 1. 人工方式重放示例（续跑方式 A：在 PR 表填答复）及常见错误拦截；基线带项目自定义列 G，合入时应原样保留
@@ -157,8 +161,9 @@ try{
     MustFail {& $t export -Case $case} '不存在的客户来源' '引用不存在的来源'
     SetReply $ws 'r01' $src {param($r)$r.other=@($r.other|Select-Object -Skip 1)}
     MustFail {& $t export -Case $case} '未被处理' '遗漏客户来源'
-    SetReply $ws 'r01' $src {param($r)$r.changes[0].text=$r.changes[0].text.Replace('持续按下 0.5 s 以上','按下')}
-    MustFail {& $t export -Case $case} '内容与基线' '未变化条目进入 CR'
+    $c0=(LoadJson $src).changes[0];$b0=@((LoadJson (Join-Path (RunDir $ws 'r01') 'meta\snapshot.json')).baseline|Where-Object {$_.id -ceq $c0.target})[0]
+    SetReply $ws 'r01' $src {param($r)$r.changes[0].text=$b0.text;$r.changes[0].criterion=$b0.criterion;$r.changes[0].title=''}
+    MustFail {& $t export -Case $case} '均与基线' '未变化条目进入 CR'
     SetReply $ws 'r01' $src {param($r)$r.token='0'*64}
     MustFail {& $t export -Case $case} 'token' 'token 不符'
     SetReply $ws 'r01' $src {param($r)$r.changes[1].chapter='9.9'}
@@ -193,17 +198,26 @@ try{
     $b=RunDir $ws 'r02';$wsCr=Join-Path $b 'CR_CR-DEMO-01_r02.xlsx'
     Same (CrRows $wsCr) (CrRows $r2Ex) '第 2 轮 CR 表'
     Check (!(Test-Path -LiteralPath (Join-Path $b 'PR_CR-DEMO-01_r02.xlsx'))) '无未决问题时不应生成 PR 表'
+    # CR 表与 PR 表带工作表保护：只有可编辑列解锁
+    function PartText($path,$part){$z=OpenZip $path;try{$e=$z.GetEntry($part);$r=New-Object IO.StreamReader($e.Open());try{$r.ReadToEnd()}finally{$r.Dispose()}}finally{$z.Dispose()}}
+    $cx=PartText $wsCr 'xl/worksheets/sheet2.xml';$px=PartText (Join-Path $a 'PR_CR-DEMO-01_r01.xlsx') 'xl/worksheets/sheet1.xml'
+    Check ($cx -like '*<sheetProtection sheet="1"*' -and $cx -match "<c r=`"$(CL '评审结论')2`" s=`"4`"" -and $cx -match "<c r=`"$(CL '系统需求ID')2`" s=`"2`"") 'CR 表应保护工具生成的列、解锁评审列'
+    Check ($px -like '*<sheetProtection sheet="1"*' -and $px -match '<c r="I2" s="4"' -and $px -match '<c r="E2" s="2"') 'PR 表应保护问题列、解锁答复列'
     Check (@(& $t status -Case $case)[-1] -like '*r02*CR 7 条*PR 0 个*') 'status 输出不符'
     Check ((@(& $t status) -join "`n") -like "*$case*2 轮*") '未指定 CR 编号时 status 应列出全部 CR'
 
     # 合入：未审核、改动工具生成的列、修改后采纳无说明均被拒绝；审核完成后生成新版基线，自定义列与其他工作表保留
     MustFail {& $t merge -Case $case} '评审结论' '未审核就合入'
-    [IO.File]::Copy($r2Ex,$wsCr,$true);EditSheet $wsCr 'CR' {param($r)$r[0]['I']='SYS_REQ_EXTL_099'}
+    [IO.File]::Copy($r2Ex,$wsCr,$true);EditSheet $wsCr 'CR' {param($r)$r[0][(CL '系统需求ID')]='SYS_REQ_EXTL_099'}
     MustFail {& $t merge -Case $case} '不可修改' '改动工具生成的列'
-    [IO.File]::Copy($r2Ex,$wsCr,$true);EditSheet $wsCr 'CR' {param($r)foreach($x in $r){if($x['Q'] -ceq '修改后采纳'){$x.Remove('R')}}}
+    [IO.File]::Copy($r2Ex,$wsCr,$true);EditSheet $wsCr 'CR' {param($r)foreach($x in $r){if($x[(CL '评审结论')] -ceq '修改后采纳'){$x.Remove((CL '评审意见'))}}}
     MustFail {& $t merge -Case $case} '评审意见' '修改后采纳未说明修改内容'
+    [IO.File]::Copy($r2Ex,$wsCr,$true);EditSheet $wsCr 'CR' {param($r)$x=@($r|Where-Object {$_[(CL '评审结论')] -ceq '采纳'})[0];$x[(CL '验收准则')]+='（评审补充）'}
+    MustFail {& $t merge -Case $case} '请选「修改后采纳」' '改动了草案却选「采纳」'
     [IO.File]::Copy($r2Ex,$wsCr,$true)
     & $t merge -Case $case|Out-Null
+    $md=[IO.File]::ReadAllText((Join-Path $b '合入\合入说明.md'),$enc)
+    Check ($md -like '*## 评审修改*' -and $md -like '*新增或变更后内容：「*」→「*') '合入说明应列出评审人对草案的改动'
     foreach($n in '灯光_系统需求.xlsx','雨刮_系统需求.xlsx'){
         $m=Join-Path $b "合入\$n"
         Same (Rows $m '系统需求' @('G')) (Rows (Join-Path $exRuns "r02\合入\$n") '系统需求' @('G')) "合入后的 $n"
@@ -227,13 +241,19 @@ try{
     Check (LoadJson (Join-Path (RunDir $ws 'r02') 'meta\snapshot.json')).inputs_revised '未识别到输入修订'
     SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') {param($r)foreach($x in $r.resolved){$x.reason='依据修订后的客户输入（CN-012 V1.1／CN-013 V1.1）关闭。'}}
     & $t export -Case $case|Out-Null
-    Same (CrRows (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx') @('P')) (CrRows $r2Ex @('P')) '方式 B 的第 2 轮 CR 表'
+    Same (CrRows (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx') @('客户来源与位置')) (CrRows $r2Ex @('客户来源与位置')) '方式 B 的第 2 轮 CR 表'
 
     # 3. 既无答复也未修订输入时，不允许关闭 PR
     $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
     & $t pack -Case $case|Out-Null;SetReply $ws 'r01' $src $null;& $t export -Case $case|Out-Null
     & $t pack -Case $case|Out-Null;SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') $null
     MustFail {& $t export -Case $case} '无答复且输入未修订' '无依据关闭 PR'
+
+    # 3b. 只调整验收准则的变更：允许进入 CR，自动注明，并列出变更前的验收准则
+    $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
+    & $t pack -Case $case|Out-Null;SetReply $ws 'r01' $src {param($r)$r.changes[0].text=$b0.text};& $t export -Case $case|Out-Null
+    $row=@(ReadSheets (Join-Path (RunDir $ws 'r01') 'CR_CR-DEMO-01_r01.xlsx') 'CR'|Where-Object {$_.cells[(CL '条目键')] -ceq $c0.key})[0]
+    Check ($row.cells[(CL '审核关注点')] -like '正文未变，仅调整验收准则*' -and $row.cells[(CL '变更前验收准则')] -ceq $b0.criterion -and $row.cells[(CL '验收准则')] -ceq $c0.criterion) "只调整验收准则的变更应进入 CR 并自动注明：$($row.cells[(CL '审核关注点')])"
 
     # 4. 模板表头与导出表头一致
     Same (Rows (Join-Path $root 'templates\CR表_模板.xlsx') 'CR') @((Rows $r1Ex 'CR')[0]) 'CR 表模板表头'
@@ -272,15 +292,16 @@ try{
     $od=Join-Path $ws 'runs\CR-OTHER\r01\meta';[void][IO.Directory]::CreateDirectory($od)
     PutText (Join-Path $od 'register.json') (JsonText ([ordered]@{case='CR-OTHER';run='r01';allocations=@([ordered]@{key='K-OTHER';id='SYS_REQ_WIPE_004';module='雨刮'})}))
     & $t pack -Case $case|Out-Null;SetReply $ws 'r01' $src $null;& $t export -Case $case|Out-Null
-    $ids=@(ReadSheets (Join-Path (RunDir $ws 'r01') 'CR_CR-DEMO-01_r01.xlsx') 'CR'|ForEach-Object {[string]$_.cells['I']})
+    $ids=@(ReadSheets (Join-Path (RunDir $ws 'r01') 'CR_CR-DEMO-01_r01.xlsx') 'CR'|ForEach-Object {[string]$_.cells[(CL '系统需求ID')]})
     Check (($ids -contains 'SYS_REQ_WIPE_005') -and ($ids -contains 'SYS_REQ_WIPE_006') -and ($ids -notcontains 'SYS_REQ_WIPE_004')) "应跳过其他 CR 已分配的 SYS_REQ_WIPE_004：$($ids -join ',')"
     $ws=NewWs (Join-Path $ex 'input\CR-DEMO-01');$t=Tool $ws
     & $t pack -Case $case|Out-Null;SetReply $ws 'r01' $src $null;& $t export -Case $case|Out-Null
     [IO.File]::Copy($p1Ex,(Join-Path (RunDir $ws 'r01') 'PR_CR-DEMO-01_r01.xlsx'),$true)
     EditSheet (BaseFile $ws '雨刮_系统需求.xlsx') '系统需求' {param($r)$r.Add([ordered]@{A='1.2';B='其他 CR 已合入';C='SYS_REQ_WIPE_004';D='当……时，系统应……'})}
     & $t pack -Case $case|Out-Null;SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') $null;& $t export -Case $case|Out-Null
-    $row=@(ReadSheets (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx') 'CR'|Where-Object {$_.cells['C'] -ceq 'C-WIPE-WASH-WIPE'})[0]
-    Check ($row.cells['I'] -ceq 'SYS_REQ_WIPE_006' -and $row.cells['O'] -like '*由 SYS_REQ_WIPE_004 改为 SYS_REQ_WIPE_006*') "已被基线占用的 ID 应自动改分配并注明：$($row.cells['I']) $($row.cells['O'])"
+    $row=@(ReadSheets (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx') 'CR'|Where-Object {$_.cells[(CL '条目键')] -ceq 'C-WIPE-WASH-WIPE'})[0]
+    $rid=$row.cells[(CL '系统需求ID')];$ratt=$row.cells[(CL '审核关注点')]
+    Check ($rid -ceq 'SYS_REQ_WIPE_006' -and $ratt -like '*由 SYS_REQ_WIPE_004 改为 SYS_REQ_WIPE_006*') "已被基线占用的 ID 应自动改分配并注明：$rid $ratt"
     Check ((Overview (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx'))['ID 调整'] -like '*SYS_REQ_WIPE_006*') '概览页应列出 ID 调整'
 
     # 6. 客户输入格式：GB18030 文本、CSV、带修订和标题样式的 Word、含公式的 Excel、不支持的格式
@@ -308,6 +329,38 @@ try{
     Check ($x[0].text -ceq '〔标题 1〕雨刮功能' -and $x[1].text -ceq '间歇时间为 8 s。' -and $x[1].locator -ceq '「雨刮功能」下第 1 段') 'Word 标题识别与按接受修订读取'
     Check ($x[3].text -ceq 'W-1 | 第一行 第二行' -and $x[3].locator -ceq '表 1 第 2 行') 'Word 表格按行读取'
     Check (@($Sys2Warnings|Where-Object {$_ -like '*修订*'}).Count -and @($Sys2Warnings|Where-Object {$_ -like '*图形*'}).Count) 'Word 修订与图形提示'
+    # Word：自动编号（标题样式编号、列表、重新编号、项目符号）、删除线／标色、批注、表头标签、纵向／横向合并单元格
+    $f=Join-Path $fd 'marks.docx'
+    $wb="<w:document xmlns:w=`"$w`"><w:body>"+
+        '<w:p><w:pPr><w:pStyle w:val="1"/></w:pPr><w:r><w:t>总体要求</w:t></w:r></w:p>'+
+        '<w:p><w:pPr><w:pStyle w:val="2"/></w:pPr><w:r><w:t>雨刮</w:t></w:r></w:p>'+
+        '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>低速</w:t></w:r></w:p>'+
+        '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>高速</w:t></w:r></w:p>'+
+        '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr></w:pPr><w:r><w:t>重新编号</w:t></w:r></w:p>'+
+        '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="4"/></w:numPr></w:pPr><w:r><w:t>项目符号</w:t></w:r></w:p>'+
+        '<w:p><w:r><w:t xml:space="preserve">间歇 </w:t></w:r><w:r><w:rPr><w:strike/></w:rPr><w:t>5 s</w:t></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r><w:r><w:rPr><w:color w:val="FF0000"/></w:rPr><w:t>8 s</w:t></w:r><w:r><w:rPr><w:color w:val="auto"/><w:highlight w:val="none"/></w:rPr><w:t>。</w:t></w:r></w:p>'+
+        '<w:p><w:commentRangeStart w:id="0"/><w:r><w:t>待确认的段落</w:t></w:r><w:commentRangeEnd w:id="0"/><w:r><w:commentReference w:id="0"/></w:r></w:p>'+
+        '<w:p><w:pPr><w:pStyle w:val="1"/></w:pPr><w:r><w:t>灯光</w:t></w:r></w:p>'+
+        '<w:tbl><w:tblGrid><w:gridCol/><w:gridCol/><w:gridCol/></w:tblGrid>'+
+        '<w:tr><w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>信号</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>条件</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>动作</w:t></w:r></w:p></w:tc></w:tr>'+
+        '<w:tr><w:tc><w:tcPr><w:vMerge w:val="restart"/></w:tcPr><w:p><w:r><w:t>雨刮开关</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>低速</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>以低速刮刷</w:t></w:r></w:p></w:tc></w:tr>'+
+        '<w:tr><w:tc><w:tcPr><w:vMerge/></w:tcPr><w:p/></w:tc><w:tc><w:p><w:r><w:t>高速</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>以高速刮刷</w:t></w:r></w:p></w:tc></w:tr>'+
+        '<w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>跨两列</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>x</w:t></w:r></w:p></w:tc></w:tr>'+
+        '</w:tbl></w:body></w:document>'
+    NewZip $f ([ordered]@{
+        '[Content_Types].xml'='<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'
+        '_rels/.rels'='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'
+        'word/styles.xml'="<w:styles xmlns:w=`"$w`"><w:style w:type=`"paragraph`" w:styleId=`"1`"><w:name w:val=`"heading 1`"/><w:pPr><w:numPr><w:numId w:val=`"1`"/></w:numPr></w:pPr></w:style><w:style w:type=`"paragraph`" w:styleId=`"2`"><w:name w:val=`"heading 2`"/><w:basedOn w:val=`"1`"/></w:style></w:styles>"
+        'word/numbering.xml'="<w:numbering xmlns:w=`"$w`"><w:abstractNum w:abstractNumId=`"0`"><w:lvl w:ilvl=`"0`"><w:start w:val=`"1`"/><w:numFmt w:val=`"decimal`"/><w:pStyle w:val=`"1`"/><w:lvlText w:val=`"%1`"/></w:lvl><w:lvl w:ilvl=`"1`"><w:start w:val=`"1`"/><w:numFmt w:val=`"decimal`"/><w:pStyle w:val=`"2`"/><w:lvlText w:val=`"%1.%2`"/></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId=`"1`"><w:lvl w:ilvl=`"0`"><w:start w:val=`"1`"/><w:numFmt w:val=`"lowerLetter`"/><w:lvlText w:val=`"%1)`"/></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId=`"2`"><w:lvl w:ilvl=`"0`"><w:numFmt w:val=`"bullet`"/><w:lvlText w:val=`"*`"/></w:lvl></w:abstractNum><w:num w:numId=`"1`"><w:abstractNumId w:val=`"0`"/></w:num><w:num w:numId=`"2`"><w:abstractNumId w:val=`"1`"/></w:num><w:num w:numId=`"3`"><w:abstractNumId w:val=`"1`"/><w:lvlOverride w:ilvl=`"0`"><w:startOverride w:val=`"1`"/></w:lvlOverride></w:num><w:num w:numId=`"4`"><w:abstractNumId w:val=`"2`"/></w:num></w:numbering>"
+        'word/comments.xml'="<w:comments xmlns:w=`"$w`"><w:comment w:id=`"0`" w:author=`"张工`"><w:p><w:r><w:t>周期待客户确认</w:t></w:r></w:p></w:comment></w:comments>"
+        'word/document.xml'=$wb
+    })
+    $Sys2Warnings.Clear()
+    $x=@(ReadCustomerFile $f 'D06' 'marks.docx')
+    $exp=@('〔标题 1〕1 总体要求','〔标题 2〕1.1 雨刮','a) 低速','b) 高速','a) 重新编号','项目符号','间歇 〔删除线：5 s〕 〔标色：8 s〕。','待确认的段落','〔批注〕张工：周期待客户确认（批注对象：D06-P0008）','〔标题 1〕2 灯光','表头：信号 | 条件 | 动作','信号：雨刮开关 | 条件：低速 | 动作：以低速刮刷','信号：雨刮开关 | 条件：高速 | 动作：以高速刮刷','信号：跨两列 | 动作：x')
+    $got=@($x|ForEach-Object text)
+    Check (($got -join "`n") -ceq ($exp -join "`n")) "Word 编号、标记、批注、表头与合并单元格：`n$($got -join "`n")"
+    Check ($x[8].locator -ceq '批注 1' -and @($Sys2Warnings|Where-Object {$_ -like '*批注*'}).Count -and @($Sys2Warnings|Where-Object {$_ -like '*删除线或标色*'}).Count) 'Word 批注与标记提示'
     $m='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
     $f=Join-Path $fd 'calc.xlsx'
     NewZip $f ([ordered]@{
@@ -321,8 +374,27 @@ try{
     $x=@(ReadCustomerFile $f 'D04' 'calc.xlsx')
     Check ($x.Count -eq 3 -and $x[1].text -ceq '条款：W-2 | 时间：8' -and $x[2].text -ceq '条款：W-3') 'Excel 公式取计算结果'
     Check (@($Sys2Warnings|Where-Object {$_ -like '*没有计算结果*'}).Count) 'Excel 公式无结果提示'
-    $f=Join-Path $fd 'a.pdf';[IO.File]::WriteAllBytes($f,[byte[]](37,80,68,70))
-    MustFail {ReadCustomerFile $f 'D05' 'a.pdf'} '不支持' '不支持的格式'
+    # Excel：表头以上的标题行、删除线（单元格字体）、部分标色（富文本）、纵向合并单元格、隐藏行、隐藏工作表
+    $f=Join-Path $fd 'marks.xlsx'
+    NewZip $f ([ordered]@{
+        '[Content_Types].xml'='<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>'
+        '_rels/.rels'='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'
+        'xl/workbook.xml'="<workbook xmlns=`"$m`" xmlns:r=`"http://schemas.openxmlformats.org/officeDocument/2006/relationships`"><sheets><sheet name=`"清单`" sheetId=`"1`" r:id=`"rId1`"/><sheet name=`"旧版`" sheetId=`"2`" state=`"hidden`" r:id=`"rId2`"/></sheets></workbook>"
+        'xl/_rels/workbook.xml.rels'='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>'
+        'xl/styles.xml'="<styleSheet xmlns=`"$m`"><fonts count=`"2`"><font><sz val=`"11`"/></font><font><strike/><sz val=`"11`"/></font></fonts><cellXfs count=`"2`"><xf fontId=`"0`"/><xf fontId=`"1`"/></cellXfs></styleSheet>"
+        'xl/sharedStrings.xml'="<sst xmlns=`"$m`"><si><t>编号</t></si><si><r><t xml:space=`"preserve`">高速周期 </t></r><r><rPr><color rgb=`"FFFF0000`"/></rPr><t>0.6 秒</t></r></si></sst>"
+        'xl/worksheets/sheet1.xml'="<worksheet xmlns=`"$m`"><sheetData><row r=`"1`"><c r=`"A1`" t=`"inlineStr`"><is><t>雨刮需求清单 V1.2</t></is></c></row><row r=`"3`"><c r=`"A3`" t=`"s`"><v>0</v></c><c r=`"B3`" t=`"inlineStr`"><is><t>描述</t></is></c><c r=`"C3`" t=`"inlineStr`"><is><t>备注</t></is></c></row><row r=`"4`"><c r=`"A4`" t=`"inlineStr`"><is><t>CN-1</t></is></c><c r=`"B4`" s=`"1`" t=`"inlineStr`"><is><t>低速周期 1 秒</t></is></c><c r=`"C4`" t=`"inlineStr`"><is><t>同批</t></is></c></row><row r=`"5`"><c r=`"A5`" t=`"inlineStr`"><is><t>CN-2</t></is></c><c r=`"B5`" t=`"s`"><v>1</v></c><c r=`"C5`"/></row><row r=`"6`" hidden=`"1`"><c r=`"A6`" t=`"inlineStr`"><is><t>CN-3</t></is></c><c r=`"B6`" t=`"inlineStr`"><is><t>隐藏内容</t></is></c></row></sheetData><mergeCells count=`"1`"><mergeCell ref=`"C4:C5`"/></mergeCells></worksheet>"
+        'xl/worksheets/sheet2.xml'="<worksheet xmlns=`"$m`"><sheetData><row r=`"1`"><c r=`"A1`" t=`"inlineStr`"><is><t>键</t></is></c><c r=`"B1`" t=`"inlineStr`"><is><t>值</t></is></c></row><row r=`"2`"><c r=`"A2`" t=`"inlineStr`"><is><t>x</t></is></c><c r=`"B2`" t=`"inlineStr`"><is><t>y</t></is></c></row></sheetData></worksheet>"
+    })
+    $Sys2Warnings.Clear()
+    $got=@(ReadCustomerFile $f 'D07' 'marks.xlsx'|ForEach-Object text)
+    $exp=@('表格上方：雨刮需求清单 V1.2','表头：编号 | 描述 | 备注','编号：CN-1 | 描述：〔删除线：低速周期 1 秒〕 | 备注：同批','编号：CN-2 | 描述：高速周期 〔标色：0.6 秒〕 | 备注：同批','〔隐藏行〕编号：CN-3 | 描述：隐藏内容','〔隐藏工作表〕表头：键 | 值','〔隐藏工作表〕键：x | 值：y')
+    Check (($got -join "`n") -ceq ($exp -join "`n")) "Excel 标题行、标记、合并单元格与隐藏内容：`n$($got -join "`n")"
+    Check (@($Sys2Warnings|Where-Object {$_ -like '*隐藏行*'}).Count -and @($Sys2Warnings|Where-Object {$_ -like '*隐藏工作表*'}).Count) 'Excel 隐藏内容提示'
+    $base=@(ReadSheets $f '清单'|ForEach-Object {$_.cells['B']})
+    Check ($base[2] -ceq '低速周期 1 秒' -and $base[3] -ceq '高速周期 0.6 秒') '基线读取不加客户资料标记'
+    $f=Join-Path $fd 'a.png';[IO.File]::WriteAllBytes($f,[byte[]](137,80,78,71))
+    MustFail {ReadCustomerFile $f 'D05' 'a.png'} '不支持' '不支持的格式'
     Check ((ExtractJson "说明``````json`n{`"a`":1}`n``````") -ceq '{"a":1}') '从回复中提取 JSON'
 
     # 7. 自动调用 AI 接口（本机模拟）：鉴权、接口暂不可用时重试、校验不通过时自动修正、未完成轮次自动留档重做
@@ -393,7 +465,7 @@ try{
     foreach($m in [regex]::Matches($md,'\]\((\.\./[^)]+)\)')){Check (Test-Path -LiteralPath (Join-Path (Split-Path $sk) $m.Groups[1].Value)) "技能文件引用的文档不存在：$($m.Groups[1].Value)"}
     }
 
-    '自检通过：示例两轮重放一致；人工方式与 AI 接口方式（含鉴权、重试、自动修正、截断后分组、未认领内容自动提 PR、分组续跑）均可用；续跑方式 A、B 均可用；Word／Excel／CSV／文本（含 GB18030、修订、公式、图形提示）读取正确；章节与标题、置信度、漏处理来源、编造来源、未变化条目、token 不符、无依据关闭 PR 等均被拦截；基线标准格式（表头、章节层级、需求所属章节、ID 前缀）检查有效；合入生成的新版基线与示例一致，保留自定义列与其他工作表，未审核、改动工具生成的列、基线已变化、有未决 PR 时拒绝合入；基线可放在固定位置，文档被占用时仍可读取，缺失时给出提示；客户资料按 CR 分目录读取，发给 AI 的输入数据紧凑完整；并行 CR 的候选 ID 预留、被占用后自动改分配；show 输出与 Copilot 技能文件格式正确。'
+    '自检通过：示例两轮重放一致；人工方式与 AI 接口方式（含鉴权、重试、自动修正、截断后分组、未认领内容自动提 PR、分组续跑）均可用；续跑方式 A、B 均可用；Word／Excel／CSV／文本（含 GB18030、修订、公式、图形提示、自动编号、删除线与标色、批注、表头与合并单元格、隐藏行与隐藏工作表）读取正确；章节与标题、置信度、漏处理来源、编造来源、未变化条目、token 不符、无依据关闭 PR 等均被拦截；只调整验收准则的变更可进入 CR 并自动注明；基线标准格式（表头、章节层级、需求所属章节、ID 前缀）检查有效；合入生成的新版基线与示例一致，保留自定义列与其他工作表，未审核、改动工具生成的列、改动草案却选「采纳」、基线已变化、有未决 PR 时拒绝合入，评审改动写入合入说明；CR／PR 表带工作表保护；基线可放在固定位置，文档被占用时仍可读取，缺失时给出提示；客户资料按 CR 分目录读取，发给 AI 的输入数据紧凑完整；并行 CR 的候选 ID 预留、被占用后自动改分配；show 输出与 Copilot 技能文件格式正确。'
 }finally{
     $env:SYS2_SELFTEST_KEY=$oldKey
     if($job){[IO.File]::WriteAllText((Join-Path $tmp 'mock\stop.txt'),'stop');$null=Wait-Job $job -Timeout 10;Remove-Job $job -Force -ErrorAction SilentlyContinue}
