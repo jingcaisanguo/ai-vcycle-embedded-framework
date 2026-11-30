@@ -1,7 +1,7 @@
 # 项目数据不入库：各步骤的运行记录与客户资料（examples 下的示例除外）
 /*/runs/
-/*/input/customer/*
-!/*/input/customer/.gitkeep
+/*/input/*
+!/*/input/README.md
 
 # Office 临时文件
 ~$*

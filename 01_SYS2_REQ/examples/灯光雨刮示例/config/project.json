@@ -23,5 +23,9 @@
     {"name": "外灯", "prefix": "SYS_REQ_EXTL_", "digits": 3, "start": 1, "baseline_file": "灯光_系统需求.xlsx", "description": "前照灯、位置灯、转向灯、雾灯等车外灯光及其故障诊断"},
     {"name": "内灯", "prefix": "SYS_REQ_INTL_", "digits": 3, "start": 1, "baseline_file": "灯光_系统需求.xlsx", "description": "顶灯、阅读灯、氛围灯等车内照明"},
     {"name": "雨刮", "prefix": "SYS_REQ_WIPE_", "digits": 3, "start": 1, "baseline_file": "雨刮_系统需求.xlsx", "description": "前后雨刮、洗涤泵及其联动"}
+  ],
+  "attributes": [
+    {"name": "需求类型", "values": ["功能", "非功能", "接口", "约束"], "required": true, "description": "功能：系统对外可观察的行为；非功能：性能、可靠性等；接口：与其他系统的信号或通信约定；约束：法规、设计限制"},
+    {"name": "验证方法", "values": ["测试", "分析", "评审"], "required": true, "description": "系统测试阶段验证该需求的方式"}
   ]
 }

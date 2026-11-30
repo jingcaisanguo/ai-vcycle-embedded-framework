@@ -1,5 +1,5 @@
 {
-    "tool":  "SYS2-v5",
+    "tool":  "SYS2-v8",
     "project":  {
                     "project":  "ZCU 车身域控（教学示例）",
                     "variant":  "LAB-A",
@@ -32,6 +32,29 @@
                                         "description":  "前后雨刮、洗涤泵及其联动"
                                     }
                                 ],
+                    "attributes":  [
+                                       {
+                                           "name":  "需求类型",
+                                           "values":  [
+                                                          "功能",
+                                                          "非功能",
+                                                          "接口",
+                                                          "约束"
+                                                      ],
+                                           "required":  true,
+                                           "description":  "功能：系统对外可观察的行为；非功能：性能、可靠性等；接口：与其他系统的信号或通信约定；约束：法规、设计限制"
+                                       },
+                                       {
+                                           "name":  "验证方法",
+                                           "values":  [
+                                                          "测试",
+                                                          "分析",
+                                                          "评审"
+                                                      ],
+                                           "required":  true,
+                                           "description":  "系统测试阶段验证该需求的方式"
+                                       }
+                                   ],
                     "case":  "CR-DEMO-01"
                 },
     "run":  "r01",
@@ -43,7 +66,7 @@
                                           "外灯",
                                           "内灯"
                                       ],
-                          "sha256":  "B4DFF313055E58C9D0D0CD5A813DB85B930D84025D6CAD5BB42C98C0A905D4BF",
+                          "sha256":  "BFA9F46AF979CCB64237BA5471811A8BE6404A8B916EA41428F6DC803AE415DE",
                           "chapters":  [
                                            {
                                                "chapter":  "1",
@@ -72,7 +95,7 @@
                           "modules":  [
                                           "雨刮"
                                       ],
-                          "sha256":  "F29827734BD252E30FF5CE69F46ECBB72C23FF0EB0AAC215AEF7D5E256C776FB",
+                          "sha256":  "1C800C02A3BCCC029AE889D09A372D9D2F60694358400F0519E9EC201309E27F",
                           "chapters":  [
                                            {
                                                "chapter":  "1",
@@ -98,7 +121,11 @@
                          "title":  "近光灯点亮",
                          "text":  "当灯光开关处于近光档且电源模式为 ON 时，系统应点亮左右近光灯。",
                          "criterion":  "电源 ON，将灯光开关置于近光档，左右近光灯点亮。",
-                         "row":  4
+                         "row":  4,
+                         "attributes":  {
+                                            "需求类型":  "功能",
+                                            "验证方法":  "测试"
+                                        }
                      },
                      {
                          "id":  "SYS_REQ_EXTL_002",
@@ -108,7 +135,11 @@
                          "title":  "近光灯开路诊断",
                          "text":  "当近光灯驱动回路开路持续 100 ms 时，系统应判定近光灯开路故障，并请求仪表点亮灯光故障指示灯。",
                          "criterion":  "注入持续 100 ms 的近光灯开路：判定开路故障，并请求点亮灯光故障指示灯。",
-                         "row":  6
+                         "row":  6,
+                         "attributes":  {
+                                            "需求类型":  "功能",
+                                            "验证方法":  "测试"
+                                        }
                      },
                      {
                          "id":  "SYS_REQ_INTL_001",
@@ -118,7 +149,11 @@
                          "title":  "车门打开点亮顶灯",
                          "text":  "当电源模式为 ON 且任一车门由关闭变为打开时，系统应点亮顶灯。",
                          "criterion":  "电源 ON 时打开任一车门，顶灯点亮。",
-                         "row":  9
+                         "row":  9,
+                         "attributes":  {
+                                            "需求类型":  "功能",
+                                            "验证方法":  "测试"
+                                        }
                      },
                      {
                          "id":  "SYS_REQ_INTL_002",
@@ -128,7 +163,11 @@
                          "title":  "关门顶灯渐暗熄灭",
                          "text":  "当所有车门关闭时，系统应在 10 s 内将顶灯渐暗至熄灭。",
                          "criterion":  "关闭所有车门，顶灯在 10 s 内渐暗至熄灭。",
-                         "row":  10
+                         "row":  10,
+                         "attributes":  {
+                                            "需求类型":  "功能",
+                                            "验证方法":  "测试"
+                                        }
                      },
                      {
                          "id":  "SYS_REQ_WIPE_001",
@@ -138,7 +177,11 @@
                          "title":  "低速刮刷",
                          "text":  "当雨刮开关处于低速档且电源模式为 ON 时，系统应以低速连续刮刷。",
                          "criterion":  "电源 ON，将雨刮开关置于低速档，雨刮以低速连续刮刷。",
-                         "row":  4
+                         "row":  4,
+                         "attributes":  {
+                                            "需求类型":  "功能",
+                                            "验证方法":  "测试"
+                                        }
                      },
                      {
                          "id":  "SYS_REQ_WIPE_002",
@@ -148,7 +191,11 @@
                          "title":  "高速刮刷",
                          "text":  "当雨刮开关处于高速档且电源模式为 ON 时，系统应以高速连续刮刷。",
                          "criterion":  "电源 ON，将雨刮开关置于高速档，雨刮以高速连续刮刷。",
-                         "row":  5
+                         "row":  5,
+                         "attributes":  {
+                                            "需求类型":  "功能",
+                                            "验证方法":  "测试"
+                                        }
                      },
                      {
                          "id":  "SYS_REQ_WIPE_003",
@@ -158,7 +205,11 @@
                          "title":  "洗涤喷水",
                          "text":  "当洗涤开关被按下且电源模式为 ON 时，系统应启动洗涤泵喷水。",
                          "criterion":  "电源 ON，按下洗涤开关，洗涤泵启动喷水。",
-                         "row":  7
+                         "row":  7,
+                         "attributes":  {
+                                            "需求类型":  "功能",
+                                            "验证方法":  "测试"
+                                        }
                      }
                  ],
     "files":  [
@@ -300,17 +351,20 @@
     "prompt_files":  [
                          {
                              "file":  "prompts/common/sys2.md",
-                             "sha256":  "b94c6dfbaad45d7780dcc1fc06f15cf66e3782226f8760c1138784e6d309319a"
+                             "sha256":  "f387b2150598fd0529dbd070799fe8cc9d84bf5d2bb2badc3efa23367aa48396"
                          },
                          {
                              "file":  "prompts/common/reply-format.json",
-                             "sha256":  "903e1ce1d462b4768ee49d59867796bd4d3c58679c8b9caa145d8b0b9871a2f8"
+                             "sha256":  "f49ccf73f467ced2d2a852085dd1e700b9e3c1a4dc60a8d48b88c9858c522b70"
                          },
                          {
                              "file":  "prompts/project/10-术语与模块边界.md",
                              "sha256":  "e8db832e2c2414df6ee049dac9c0b1cd7dfc3d5ef7446d4b866fd691bdfecb5c"
                          }
                      ],
+    "reserved":  [
+
+                 ],
     "previous_register":  null,
     "pr_answers":  [
 
