@@ -1,0 +1,27 @@
+{
+  "project": "",
+  "variant": "",
+  "baseline_version": "",
+  "ai_environment": "",
+  "ai": {
+    "mode": "manual",
+    "url": "",
+    "model": "",
+    "api_key_env": "SYS2_AI_KEY",
+    "auth_header": "Authorization",
+    "auth_prefix": "Bearer ",
+    "proxy": "system",
+    "temperature": 0,
+    "json_mode": false,
+    "timeout_sec": 600,
+    "max_repair": 2,
+    "split": "auto",
+    "split_threshold_chars": 80000
+  },
+  "baseline_dir": "",
+  "modules": [
+    {"name": "外灯", "prefix": "SYS_REQ_EXTL_", "digits": 3, "start": 1, "baseline_file": "灯光_系统需求.xlsx", "description": "前照灯、位置灯、转向灯、雾灯等车外灯光及其故障诊断"},
+    {"name": "内灯", "prefix": "SYS_REQ_INTL_", "digits": 3, "start": 1, "baseline_file": "灯光_系统需求.xlsx", "description": "顶灯、阅读灯、氛围灯等车内照明"},
+    {"name": "雨刮", "prefix": "SYS_REQ_WIPE_", "digits": 3, "start": 1, "baseline_file": "雨刮_系统需求.xlsx", "description": "前后雨刮、洗涤泵及其联动"}
+  ]
+}

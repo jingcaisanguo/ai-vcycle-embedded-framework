@@ -1,0 +1,110 @@
+{
+    "case":  "CR-DEMO-01",
+    "run":  "r01",
+    "how":  "AI 回复由人工粘贴导入",
+    "changes":  [
+                    {
+                        "key":  "C-WIPE-WASH-START",
+                        "op":  "change",
+                        "module":  "雨刮",
+                        "target":  "SYS_REQ_WIPE_003",
+                        "chapter":  "",
+                        "title":  "洗涤喷水",
+                        "text":  "当洗涤开关被持续按下 0.5 s 以上且电源模式为 ON 时，系统应启动洗涤泵喷水。",
+                        "criterion":  "电源 ON 时，分别以短于和长于 0.5 s 的时长按下洗涤开关：前者洗涤泵不启动，后者洗涤泵启动。",
+                        "why":  "CN-012-1 为洗涤泵启动增加了 0.5 s 的按下时长条件。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "D01-P0007"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-WASH-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1.2",
+                        "title":  "洗涤同步刮刷",
+                        "text":  "当洗涤泵因洗涤开关而启动时，系统应同时以低速连续刮刷，直至洗涤开关松开。",
+                        "criterion":  "电源 ON 时按下洗涤开关超过 0.5 s，洗涤泵启动期间雨刮以低速连续刮刷。",
+                        "why":  "CN-012-1 要求洗涤时同步低速刮刷，基线中无对应条目。",
+                        "confidence":  "中",
+                        "attention":  "由同一条款 CN-012-1 拆出「洗涤同步刮刷」「洗涤后刮」两条，请确认拆分粒度",
+                        "refs":  [
+                                     "D01-P0007"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-AFTER-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1.2",
+                        "title":  "洗涤后刮",
+                        "text":  "当洗涤联动刮刷期间洗涤开关松开时，系统应继续以低速刮刷 3 次后停止。",
+                        "criterion":  "洗涤联动刮刷中松开洗涤开关，雨刮继续低速完成 3 次刮刷后回到停止位。",
+                        "why":  "CN-012-1 的后刮要求；与洗涤同步刮刷拆为两条，以便分别验证。",
+                        "confidence":  "中",
+                        "attention":  "由同一条款 CN-012-1 拆出「洗涤同步刮刷」「洗涤后刮」两条，请确认拆分粒度",
+                        "refs":  [
+                                     "D01-P0007"
+                                 ]
+                    },
+                    {
+                        "key":  "C-EXTL-OPEN-TIME",
+                        "op":  "change",
+                        "module":  "外灯",
+                        "target":  "SYS_REQ_EXTL_002",
+                        "chapter":  "",
+                        "title":  "近光灯开路诊断",
+                        "text":  "当近光灯驱动回路开路持续 200 ms 时，系统应判定近光灯开路故障，并请求仪表点亮灯光故障指示灯。",
+                        "criterion":  "分别注入持续时间短于和长于 200 ms 的近光灯开路：前者不判定故障，后者判定故障并请求点亮灯光故障指示灯。",
+                        "why":  "CN-012-2 将开路故障判定时间由 100 ms 调整为 200 ms；客户邮件确认其余处理不变。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "D01-P0008",
+                                     "D03-L0004"
+                                 ]
+                    }
+                ],
+    "questions":  [
+                      {
+                          "key":  "Q-INTL-OFF-TIMEOUT",
+                          "module":  "内灯",
+                          "question":  "电源模式为 OFF 时，车门打开点亮顶灯后，顶灯应在点亮多长时间后自动熄灭？",
+                          "options":  "A. 10 min；B. 15 min；C. 其他时长，由客户规定（选项为常见做法，仅供参考）",
+                          "impact":  "影响 SYS_REQ_INTL_001 的适用电源模式，以及拟新增的 OFF 模式自动熄灭需求。两者相互依赖，本轮均暂缓，不进入 CR。",
+                          "refs":  [
+                                       "D01-P0009"
+                                   ]
+                      },
+                      {
+                          "key":  "Q-WIPE-INTERVAL",
+                          "module":  "雨刮",
+                          "question":  "间歇旋钮 4 个档位各自对应的间歇时间是多少？变更清单提到的附件 A 未随输入提供。",
+                          "options":  "",
+                          "impact":  "拟新增的间歇刮刷需求缺少可验证的时间参数，本轮暂缓，不进入 CR。",
+                          "refs":  [
+                                       "D02-R0002"
+                                   ]
+                      }
+                  ],
+    "resolved":  [
+
+                 ],
+    "allocations":  [
+                        {
+                            "key":  "C-WIPE-WASH-WIPE",
+                            "id":  "SYS_REQ_WIPE_004",
+                            "module":  "雨刮"
+                        },
+                        {
+                            "key":  "C-WIPE-AFTER-WIPE",
+                            "id":  "SYS_REQ_WIPE_005",
+                            "module":  "雨刮"
+                        }
+                    ],
+    "handoff":  "本轮起草 4 条 CR：变更 SYS_REQ_WIPE_003 与 SYS_REQ_EXTL_002，并将 CN-012-1 的洗涤联动拆为同步刮刷与后刮 2 条新增（置信度中，请确认拆分粒度）；客户邮件确认 CN-012-2 其余处理不变。2 项待澄清：OFF 模式顶灯自动熄灭时间、间歇档各档时间。"
+}
