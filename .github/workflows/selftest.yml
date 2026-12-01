@@ -6,6 +6,15 @@ on:
   pull_request:
 
 jobs:
+  workflow:
+    name: 工作区端到端验收
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & ".\common\tests\WorkflowSelftest.ps1"
   selftest:
     name: ${{ matrix.step }} 自检
     runs-on: windows-latest

@@ -10,7 +10,7 @@
 |---|---|---|
 | [01_SYS2_REQ](01_SYS2_REQ/docs/README.md) | SYS.2 系统需求分析 | 客户资料 → 系统需求基线 |
 | [02_SYS3_ARCH](02_SYS3_ARCH/docs/README.md) | SYS.3 系统架构设计 | 系统需求 → 系统元素、接口、动态行为与需求分配 |
-| [03_SWE1_REQ](03_SWE1_REQ/docs/README.md) | SWE.1 软件需求分析 | 系统需求 → 软件需求基线 |
+| [03_SWE1_REQ](03_SWE1_REQ/docs/README.md) | SWE.1 软件需求分析 | 系统需求（可结合 SYS.3 的软件分配）→ 软件需求基线 |
 | [04_SWE2_ARCH](04_SWE2_ARCH/docs/README.md) | SWE.2 软件架构设计 | 软件需求 → 软件组件、接口、动态行为与需求分配 |
 | [05_SWE3_DD](05_SWE3_DD/docs/README.md) | SWE.3 软件详细设计 | 软件架构（＋软件需求的关联变化）→ 软件单元设计，供编码 |
 | [06_SWE4_UT](06_SWE4_UT/docs/README.md) | SWE.4 软件单元验证 | 详细设计 → 单元测试规范、测试报告 |
@@ -22,6 +22,10 @@
 各步骤的关系、增量与关联变化、项目初期的建立顺序、人的职责见 [总体方法论](docs/00-总体方法论.md)；SYS.3 至 SYS.5 的通用操作见 [通用操作](docs/01-通用操作.md)。
 
 ## 快速开始
+
+**新项目推荐外置工作区**：工具仓库可只读使用，十步共用项目配置，每个 CR 有自己的输入和范围。先运行 `.\aivf.ps1 init -Workspace D:\Projects\ZCU-BCM`，填好配置后用 `advance` 推进、`status` 查看哪里需要人处理。系统组只交两版需求 Excel、用 SYS.3 约束 SWE.1、评审延续、显式发布、全链反查和 JUnit 导入见 [项目工作区操作](docs/02-项目工作区.md)。VS Code 可用 `/aivf-flow`。
+
+**原有步骤目录继续可用**，表头、回复格式和命令不变：
 
 1. 克隆仓库，用 VS Code 打开**仓库根目录**。
 2. 按各步骤的说明填写 `config/project.json`（项目信息、上游与本步骤基线的位置、模块与 ID 前缀），在步骤目录运行 `.\tools\selftest.ps1` 确认「自检通过」。

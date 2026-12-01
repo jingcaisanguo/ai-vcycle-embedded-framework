@@ -14,6 +14,8 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
 
 ## 0. 定位工程与执行命令
 
+若项目使用外置数据工作区，在下述每个步骤命令追加 `-Workspace <项目根>`，输入、回复与产物路径均相对该工作区的步骤目录。共享配置在项目根 `project.json`；跨步骤推进与显式发布见[项目工作区操作](../../../docs/02-项目工作区.md)，不要代替评审人确认或签名。
+
 - 工程目录是同时包含 `sys3.ps1`、`config/project.json`、`prompts/common/sys3.md` 的目录，在本仓库中是 `02_SYS3_ARCH/`（相对仓库根目录）；它依赖仓库根目录下的 `common/` 目录（共用引擎）。以下路径都相对工程目录。
 - 所有命令在工程目录下执行（Windows PowerShell 5.1；在 PowerShell 7 终端中运行时，脚本会自动转交 Windows PowerShell）：
 

@@ -5,13 +5,16 @@
 | `OfficeXml.ps1` | 读写 Excel／Word（不需要安装 Office）、JSON、哈希等基础函数 |
 | `Inputs.ps1` | 读取各种格式的资料（Word、Excel、CSV、文本、PDF 等）并切分为带编号的段落 |
 | `AiClient.ps1` | 调用 OpenAI 兼容的大模型接口（重试、代理、鉴权） |
+| `StepCore.ps1`、`Sources.ps1` | 共用配置、CR／PR 表与续轮对照；标准基线读取、双版本差异、任务视图和来源校验 |
+| `Release.ps1`、`ProjectView.ps1`、`TestResults.ps1` | 已审核成果的发布清单与安全交接、状态／推进／追溯、JUnit 执行结果导入 |
 | `VStep.ps1` | 通用步骤引擎：SYS.3、SWE.2–SWE.6、SYS.4、SYS.5 的全部处理逻辑 |
 | `steps/<代码>.json` | 步骤定义：每个步骤的条目字段、上游、关联等；SYS2、SWE1 只定义其基线与 CR 表的格式，供下游读取 |
 | `prompts/vstep.md` | 通用引擎步骤共用的 AI 规则（含 `{{step}}` 等占位符，由引擎替换） |
 | `tests/StepSelftest.ps1` | 通用引擎步骤的自检（各步骤 `tools/selftest.ps1` 调用） |
 | `tests/RebuildExample.ps1` | 按当前工具重新生成某步骤示例的运行记录 |
+| `tests/WorkflowSelftest.ps1` | 在独立工作区从外部系统需求和架构分配跑到发布时间点、下游用例、JUnit 和测试报告 |
 
-SYS.2（`01_SYS2_REQ/sys2.ps1`）和 SWE.1（`03_SWE1_REQ/swe1.ps1`）有各自的脚本，只使用前三个基础文件。步骤目录与 `common/` 同级，复制步骤时须一并复制 `common/`。
+SYS.2、SWE.1 保留原 AI 回复和专用 Excel 格式，与通用引擎共用配置、评审、发布等实现；SWE.1 也共用上游基线读取与任务索引。新项目可直接使用根入口和[外置数据工作区](../docs/02-项目工作区.md)，不必复制工具。
 
 ## 通用引擎的工作方式
 

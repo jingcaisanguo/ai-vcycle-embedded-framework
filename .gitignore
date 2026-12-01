@@ -2,6 +2,8 @@
 /*/runs/
 /*/input/*
 !/*/input/README.md
+/*/references/
+/*/config/cases/
 
 # Office 临时文件
 ~$*

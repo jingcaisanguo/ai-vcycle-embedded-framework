@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory,Position=0)][ValidateSet('run','pack','export','merge','show','status')][string]$Action,
     [ValidatePattern('^CR-[A-Za-z0-9][A-Za-z0-9_-]{0,55}$')][string]$Case,
     [ValidatePattern('^r[0-9]{2,4}$')][string]$Run,
-    [ValidatePattern('^r[0-9]{2,4}$')][string]$Previous
+    [ValidatePattern('^r[0-9]{2,4}$')][string]$Previous,
+    [string]$Workspace
 )
 $ErrorActionPreference='Stop'
 if($PSVersionTable.PSEdition -eq 'Core'){
@@ -11,7 +12,7 @@ if($PSVersionTable.PSEdition -eq 'Core'){
     $wps=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if(!(Test-Path -LiteralPath $wps)){throw '本工具需要 Windows PowerShell 5.1（powershell.exe）'}
     $relay=@('-NoProfile','-ExecutionPolicy','Bypass','-File',$PSCommandPath,$Action)
-    foreach($k in 'Case','Run','Previous'){if($PSBoundParameters.ContainsKey($k)){$relay+=@("-$k",[string]$PSBoundParameters[$k])}}
+    foreach($k in 'Case','Run','Previous','Workspace'){if($PSBoundParameters.ContainsKey($k)){$relay+=@("-$k",[string]$PSBoundParameters[$k])}}
     & $wps @relay
     exit $LASTEXITCODE
 }
@@ -22,6 +23,10 @@ if(!(Test-Path -LiteralPath (Join-Path $common 'OfficeXml.ps1'))){throw "找不�
 . (Join-Path $common 'OfficeXml.ps1')
 . (Join-Path $common 'Inputs.ps1')
 . (Join-Path $common 'AiClient.ps1')
+. (Join-Path $common 'StepCore.ps1')
+. (Join-Path $common 'Release.ps1')
+. (Join-Path $common 'Sources.ps1')
+$root=StepDataRoot $PSScriptRoot $Workspace
 $crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线文档','章节号','软件需求ID','需求标题','变更前内容','新增或变更后内容','变更前验收准则','验收准则','变更前上游需求','上游系统需求','需求属性','变更理由','影响分析','审核关注点','依据来源','评审结论','评审意见','评审人')
 $crW=@(16,8,22,8,10,10,22,9,22,22,46,52,36,40,22,22,24,36,30,30,44,14,30,12)
 $prH=@('CR编号','轮次','PR编号','模块','待澄清问题','影响范围','依据来源','建议选项（可空）','项目方答复','答复人','修订输入位置（可空）')
@@ -45,62 +50,16 @@ function LintText($t){
     if(!$n){$out+='未使用「应」表述要求'}elseif($n -gt 2){$out+="含 $n 处「应」，可考虑拆分"}
     $out
 }
-function CI($name){$i=[array]::IndexOf($crH,$name);if($i -lt 0){throw "CR 表没有「$name」列"};$i}
-function ColNums($headers,$names){@(foreach($n in $names){$i=[array]::IndexOf($headers,$n);if($i -lt 0){throw "表头没有「$n」列"};$i+1})}
 $confLevels=@('高','中','低')
 # 固化的格式：软件需求基线（工作表名与 A–G 列）、上游的系统需求基线（SYS.2 标准格式 A–F 列）、评审结论取值、追溯页
 $BaseSheet='软件需求'
 $BH=[ordered]@{chapter='章节号';title='标题';id='需求ID';text='需求内容';criterion='验收准则';upstream='上游需求';trace='来源追溯'}
-$UpSheet='系统需求'
-$UH=@('章节号','标题','需求ID','需求内容','验收准则','来源追溯')
 $reviewValues=@('采纳','修改后采纳','退回')
 $trH=@('来源编号','类型','文件','位置','原文','本轮变化','处理结果','对应条目','说明')
 $trW=@(22,10,26,18,60,10,14,30,44)
 # SYS.2 的 CR 表（CR_<CR编号>_rNN.xlsx）：按列名识别，作为增量分析的变更范围
 $Sys2CrCols=@('系统需求ID','操作','新增或变更后内容','评审结论')
-function CrSheet($rows){@{name='CR';headers=$crH;widths=$crW;rows=$rows;highlight=@(@{col=(CI 'AI置信度')+1;values=[ordered]@{'低'=0;'中'=1}});dropdown=@(@{col=(CI '评审结论')+1;list=$reviewValues});editable=(ColNums $crH $crEdit);protect=$true}}
-function PrSheet($rows){@{name='PR';headers=$prH;widths=$prW;rows=$rows;editable=(ColNums $prH $prEdit);protect=$true}}
 
-function Need($o,$fields,$where){
-    foreach($f in $fields){
-        if($o.$f -isnot [string] -or [string]::IsNullOrWhiteSpace($o.$f)){throw "$where 缺少非空文本字段：$f"}
-    }
-}
-function RecordRows($path,$sheet,$columns){
-    $rows=@(ReadSheets $path $sheet)
-    if(!$rows.Count){throw "表格没有表头：$path"}
-    $map=@{}
-    foreach($c in $rows[0].cells.Keys){
-        $name=$rows[0].cells[$c].Trim()
-        if($map.ContainsKey($name)){throw "表头重复：$name（$path）"}
-        $map[$name]=$c
-    }
-    foreach($n in $columns){if(!$map.ContainsKey($n)){throw "表头缺少「$n」列：$path"}}
-    foreach($r in @($rows|Select-Object -Skip 1)){
-        $v=[ordered]@{}
-        foreach($n in $columns){$v[$n]=[string]$r.cells[$map[$n]]}
-        [pscustomobject]@{row=$r.row;data=$v}
-    }
-}
-function FileList($files){(@($files)|ForEach-Object {"$($_.name)|$($_.sha256)"}) -join "`n"}
-function ChapterKey($ch){
-    if(!$ch){return 'ZZZZZZZZ'}
-    (@($ch.Split('.')|ForEach-Object {if($_ -match '^[0-9]+$'){'{0:D6}' -f [int]$_}else{$_}}) -join '.')
-}
-# 判断两份配置是否一致（CR 编号与 AI 接口设置不影响分析结果，不参与比较）
-function ProjectSig($p){$o=[ordered]@{};foreach($x in $p.PSObject.Properties){if(@('case','ai') -cnotcontains $x.Name){$o[$x.Name]=$x.Value}};JsonText $o}
-function CustomerFiles($dir){
-    if(!(Test-Path -LiteralPath $dir -PathType Container)){return}
-    $all=@(Get-ChildItem -LiteralPath $dir -File -Recurse|Where-Object {!$_.Name.StartsWith('.') -and !$_.Name.StartsWith('~$') -and $_.Name -cne 'README.md'})
-    $rel=@{};foreach($f in $all){$rel[$f.FullName.Substring($dir.Length).TrimStart('\')]=$f}
-    [string[]]$names=@($rel.Keys);[Array]::Sort($names,[StringComparer]::Ordinal)
-    foreach($n in $names){[pscustomobject]@{rel=$n;file=$rel[$n]}}
-}
-function Arr($x){$x|Where-Object {$null -ne $_}}
-# 上游需求ID 列表：单元格中用「、」、逗号、分号或换行分隔
-function SplitIds($s){([string]$s) -split '[、,，;；\s]+'|ForEach-Object {$_.Trim()}|Where-Object {$_}}
-function IdList($ids){(@($ids)|Where-Object {$_}) -join '、'}
-function IdKey($ids){[string[]]$a=@(@($ids)|Where-Object {$_}|Select-Object -Unique);[Array]::Sort($a,[StringComparer]::Ordinal);$a -join '、'}
 # 发给 AI 的输入数据：只保留分析需要的字段（不含文件指纹、行号、本地路径、其他 CR 的预留 ID）
 function AiView($s){
     $v=[ordered]@{}
@@ -112,6 +71,8 @@ function AiView($s){
         $o=[ordered]@{id=$_.id;file=$_.file;chapter=$_.chapter;title=$_.title;text=$_.text;criterion=$_.criterion}
         if($_.obsolete){$o.obsolete=$true}
         if($_.focus){$o.focus=$true}
+        if($_.allocation){$o.allocation=$_.allocation}
+        if($_.attributes){$o.attributes=$_.attributes}
         if($_.change){$c=[ordered]@{op=$_.change.op};if($_.change.before){$c.before=$_.change.before};if($_.change.before_criterion){$c.before_criterion=$_.change.before_criterion};$o.change=$c}
         $o
     })
@@ -129,47 +90,20 @@ function AiView($s){
         $v.previous_register=[ordered]@{changes=@(Arr $pr.changes);questions=@(Arr $pr.questions);resolved=@(Arr $pr.resolved);allocations=@(Arr $pr.allocations)}
         $v.pr_answers=@(Arr $s.pr_answers);$v.inputs_revised=[bool]$s.inputs_revised
     }
-    $v
-}
-# 紧凑 JSON：数组中每个元素占一行，便于按行分段阅读，又不含缩进空白
-function CJ($x){ConvertTo-Json -InputObject $x -Depth 20 -Compress}
-function JsonLines($x,$depth){
-    if($depth -lt 2 -and $x -is [Collections.IDictionary]){
-        $out=@('{');$ks=@($x.Keys)
-        for($i=0;$i -lt $ks.Count;$i++){
-            $sub=@(JsonLines $x[$ks[$i]] ($depth+1));$sub[0]="$(CJ ([string]$ks[$i])):$($sub[0])"
-            if($i -lt $ks.Count-1){$sub[-1]+=','};$out+=$sub
-        }
-        $out+'}'
-    }elseif($depth -lt 2 -and $x -is [array] -and $x.Count){
-        $out=@('[');for($i=0;$i -lt $x.Count;$i++){$l=CJ $x[$i];if($i -lt $x.Count-1){$l+=','};$out+=$l};$out+']'
-    }else{,(CJ $x)}
+    SelectTaskContext $v $s
 }
 
 # ---------- 配置 ----------
-$cfgPath=Join-Path $root 'config\project.json'
-if(!(Test-Path -LiteralPath $cfgPath)){throw '缺少 config\project.json'}
-$cfg=LoadJson $cfgPath
-if($Case){$cfg|Add-Member -NotePropertyName case -NotePropertyValue $Case -Force}
+$cfg=ReadStepConfig $root $Workspace $Case
 Need $cfg @('project','variant','baseline_version','software') 'config\project.json'
-function FullPath($p,$base){if([IO.Path]::IsPathRooted($p)){[IO.Path]::GetFullPath($p)}else{[IO.Path]::GetFullPath((Join-Path $base $p))}}
 # 上游：SYS.2 输出的系统需求基线（需求库中的固定位置，只读）
-$upCfg=$cfg.upstream
-if(!$upCfg -or $upCfg.dir -isnot [string] -or [string]::IsNullOrWhiteSpace($upCfg.dir)){throw 'config\project.json 的 upstream.dir 未填写：请填系统需求基线（SYS.2 合入后的新版基线）所在目录，可写绝对路径或相对 03_SWE1_REQ 的路径'}
-$upDir=FullPath $upCfg.dir.Trim() $root
-$upDocs=[ordered]@{}
-foreach($f in @(Arr $upCfg.files)){
-    $f=([string]$f).Trim();if(!$f){continue}
-    if($f -notlike '*.xlsx'){throw "config\project.json 的 upstream.files 须为 .xlsx 文件：$f"}
-    $path=FullPath $f $upDir;$name=[IO.Path]::GetFileName($path)
-    if($upDocs.Contains($name)){throw "upstream.files 中的文件重名：$name"}
-    $upDocs[$name]=$path
+$UpSrc=SourceConfig $cfg.upstream 'upstream' '系统需求' (StepSpec 'SYS2')
+$upDocs=$UpSrc.docs;$upPrefixes=$UpSrc.prefixes
+$archSrc=$null
+if($cfg.architecture -and ($cfg.architecture.dir -or $cfg.architecture.previous_dir -or $cfg.architecture.elements.Count)){
+    $archSrc=SourceConfig $cfg.architecture 'architecture' '系统架构' (StepSpec 'SYS3')
+    if($cfg.architecture.elements -isnot [array] -or !$cfg.architecture.elements.Count){throw 'architecture.elements 须列出代表本软件的 SYS.3 软件元素 ID'}
 }
-if(!$upDocs.Count){throw 'config\project.json 的 upstream.files 未填写：请列出与本软件相关的系统需求基线文档（.xlsx）'}
-$upPrefixes=@(Arr $upCfg.prefixes|ForEach-Object {([string]$_).Trim()}|Where-Object {$_})
-# upstream.cr_dir：SYS.2 的 runs 目录；input\<CR>\ 中没有 SYS.2 CR 表时，自动使用本 CR 在 SYS.2 最后一轮（已合入）的 CR 表
-$upCrDir=if($upCfg.cr_dir -is [string] -and $upCfg.cr_dir.Trim()){FullPath $upCfg.cr_dir.Trim() $root}else{''}
-function InUpScope($id){!$upPrefixes.Count -or [bool]@($upPrefixes|Where-Object {$id.StartsWith($_,[StringComparison]::Ordinal)}).Count}
 # 本软件的软件需求基线
 if($cfg.baseline_dir -isnot [string] -or [string]::IsNullOrWhiteSpace($cfg.baseline_dir)){throw 'config\project.json 的 baseline_dir 未填写：请填软件需求基线文档所在目录（项目需求库中的固定位置，可写绝对路径或相对 03_SWE1_REQ 的路径）'}
 $baseDir=FullPath $cfg.baseline_dir.Trim() $root
@@ -201,7 +135,6 @@ foreach($a in @(Arr $cfg.attributes)){
     if($null -ne $a.required -and $a.required -isnot [bool]){throw "需求属性「$($a.name)」的 required 须为 true 或 false"}
     $attrs[$a.name]=[ordered]@{name=$a.name;values=$vals;required=[bool]$a.required;description=[string]$a.description}
 }
-function AttrText($av){(@(foreach($k in $attrs.Keys){if($av -and $av.Contains($k) -and $av[$k]){"$k：$($av[$k])"}})) -join '；'}
 $ai=AiSettings $cfg
 
 if(!$cfg.case){
@@ -215,43 +148,28 @@ if(!$cfg.case){
 if($cfg.case -cnotmatch '^CR-[A-Za-z0-9][A-Za-z0-9_-]{0,55}$'){throw 'CR 编号应为 CR- 开头的英文数字编号，如 CR-012'}
 
 $caseDir=Join-Path $root "runs\$($cfg.case)"
-function RunDirs{
-    if(!(Test-Path -LiteralPath $caseDir)){return}
-    Get-ChildItem -LiteralPath $caseDir -Directory|Where-Object {$_.Name -cmatch '^r[0-9]{2,4}$'}|Sort-Object {[int]$_.Name.Substring(1)}
-}
-function IsExported($dir){Test-Path -LiteralPath (Join-Path $dir 'meta\register.json')}
-# 轮次由哪个版本的工具生成（CR 表格式、回复字段随版本变化，旧版轮次不能直接导入或合入）
-function RoundTool($dir){$f=Join-Path $dir 'meta\snapshot.json';if(!(Test-Path -LiteralPath $f)){return ''};[string](LoadJson $f).tool}
-function OutName($kind,$run){"${kind}_$($cfg.case)_$run.xlsx"}
 
 # ---------- 读取上游的系统需求基线（SYS.2 标准格式），只取本软件范围（upstream.prefixes）内的需求 ----------
 function ReadUpstream{
-    $items=New-Object 'System.Collections.Generic.List[object]';$list=@();$seen=@{}
-    foreach($name in $upDocs.Keys){
-        $path=$upDocs[$name]
-        if(!(Test-Path -LiteralPath $path -PathType Leaf)){throw "找不到系统需求基线：$path`n请检查 config\project.json 的 upstream.dir 与 upstream.files（应指向 SYS.2 合入后、需求库中的系统需求基线）。"}
-        $rows=@(ReadSheets $path $UpSheet)
-        $hdr=@($rows|Where-Object {$_.row -eq 1})[0]
-        for($i=0;$i -lt $UH.Count;$i++){
-            $col=ColumnName ($i+1);$got=if($hdr){([string]$hdr.cells[$col]).Trim()}else{''}
-            if($got -cne $UH[$i]){throw "系统需求基线 $name 不是 SYS.2 标准格式：工作表「$UpSheet」第 1 行 A–F 列应依次为 $($UH -join '、')，$($col)1 现为「$got」"}
-        }
-        $n=0
-        foreach($r in $rows){
-            if($r.row -le 1){continue}
-            $v=@(for($i=1;$i -le 5;$i++){([string]$r.cells[(ColumnName $i)]).Trim()})
-            if(!$v[2] -and !$v[3]){continue}
-            if(!$v[2] -or !$v[3]){Warn "系统需求基线 $name 第 $($r.row) 行：需求ID 与需求内容只填了一项，已跳过";continue}
-            if(!(InUpScope $v[2])){continue}
-            if($seen.ContainsKey($v[2])){throw "系统需求ID 重复：$($v[2])（$name 第 $($r.row) 行；另见 $($seen[$v[2]])）"}
-            $seen[$v[2]]="$name 第 $($r.row) 行";$n++
-            $it=[ordered]@{id=$v[2];file=$name;chapter=$v[0];title=$v[1];text=$v[3];criterion=$v[4]}
-            if($v[3].StartsWith($ObsoleteMark)){$it.obsolete=$true}
-            $items.Add($it)
-        }
-        $list+=[ordered]@{file=$name;sha256=(FileHash $path);count=$n}
+    $data=ReadSource $UpSrc
+    foreach($it in $data.items){
+        $it.text=$it.fields['需求内容'];$it.criterion=$it.fields['验收准则'];$it.Remove('fields')
     }
-    @{items=$items;docs=$list}
+    $data
+}
+
+function SoftwareAllocation($items,$ids){
+    $owners=@{};$softwareIds=@{};$related=@{}
+    foreach($it in $items){
+        if($it.obsolete){continue}
+        if($it.type -ceq '系统元素' -and $it.fields.元素类别 -ceq '软件'){
+            $softwareIds[$it.id]=$true
+            foreach($u in $it.upstream){$owners[$u]=@(@($owners[$u]|Where-Object {$_})+$it.id)}
+        }
+        $ends=@($it.id)+@(SplitIds $it.fields.提供方)+@(SplitIds $it.fields.使用方)
+        if($softwareIds.ContainsKey($it.id) -or @($ends|Where-Object {$ids -ccontains $_}).Count){$related[$it.id]=$it}
+    }
+    @{owners=$owners;softwareIds=$softwareIds;related=$related}
 }
 
 # ---------- 读取一份标准格式的软件需求基线文档并检查结构 ----------
@@ -334,6 +252,7 @@ function PackRound{
         if($Action -ne 'run'){throw "上一轮 $($list[-1].Name) 尚未完成。人工方式请保存其 reply.json 后运行 .\swe1.ps1 export -Case $($cfg.case)；也可直接运行 .\swe1.ps1 run -Case $($cfg.case) 重新执行该轮。"}
         # 未完成的轮次（如接口中断）移到 _未完成 目录留档，然后重新执行
         $bak=Join-Path $caseDir ('_未完成\{0}-{1:yyyyMMdd-HHmmss}' -f $list[-1].Name,(Get-Date))
+        if(Test-Path -LiteralPath $bak){$bak+='-'+[guid]::NewGuid().ToString('N')}
         [void][IO.Directory]::CreateDirectory((Split-Path $bak));[IO.Directory]::Move($list[-1].FullName,$bak)
         Write-Host "上一轮 $($list[-1].Name) 未完成，已移到 runs\$($cfg.case)\_未完成\ 留档，本轮重新执行。"
         $list=@(RunDirs)
@@ -369,7 +288,7 @@ function PackRound{
 
     # 本 CR 的输入（可选）：SYS.2 的 CR 表决定增量范围；其他文件作为参考资料（如接口信号清单、架构说明）
     $inDir=Join-Path $root "input\$($cfg.case)"
-    $sources=@();$files=@();$crTables=@();$changed=[ordered]@{};$n=0;$inputs=@(CustomerFiles $inDir)
+    $sources=@();$files=@();$crTables=@();$changed=[ordered]@{};$n=0;$inputs=@(StepInputs $inDir $root)
     # SYS.2 的 CR 表：记录其中本软件范围内的系统需求变化（退回的跳过）；CR 中的需求须已合入需求库（以点调用，在本函数作用域内累加）
     $useCr={param($crX,$relX,$pathX,$kindX)
         $files+=[ordered]@{key='';name=$relX;sha256=(FileHash $pathX);kind=$kindX}
@@ -379,7 +298,7 @@ function PackRound{
             if(!$x.concl){Warn "$relX 第 $($x.row) 行（$($x.id)）尚未填写评审结论，仍按变化处理"}
             $op=if(@('新增','变更','废止') -ccontains $x.op){$x.op}else{''}
             if(!$op){Warn "$relX 第 $($x.row) 行的操作「$($x.op)」无法识别，已跳过";continue}
-            if(!(InUpScope $x.id)){continue}
+            if(!(InScope $UpSrc $x.id)){continue}
             if(!$sysMap.ContainsKey($x.id)){throw "系统需求基线中找不到 $($x.id)（$relX 第 $($x.row) 行）：该 SYS.2 CR 可能尚未合入需求库。请先用 SYS.2 合入后的新版系统需求基线替换需求库中的文件，再运行。"}
             $s=$sysMap[$x.id]
             if($op -ceq '废止' -and !$s.obsolete){throw "系统需求 $($x.id) 在 $relX 中为废止，但系统需求基线中尚未废止：该 SYS.2 CR 可能尚未合入需求库"}
@@ -391,7 +310,7 @@ function PackRound{
         $crTables+=[ordered]@{name=$relX;changes=$cnt}
     }
     foreach($f in $inputs){
-        $crRows=ReadSys2Cr $f.file.FullName
+        $crRows=if(!$f.reference){ReadSys2Cr $f.file.FullName}
         if($null -ne $crRows){. $useCr $crRows $f.rel $f.file.FullName 'SYS.2 CR 表';continue}
         $n++;$key='D{0:d2}' -f $n
         $part=@(ReadCustomerFile $f.file.FullName $key $f.rel)
@@ -400,30 +319,79 @@ function PackRound{
         $sources+=$part
     }
     # input\<CR>\ 中没有 SYS.2 CR 表时，按 upstream.cr_dir 在 SYS.2 的运行记录中查找本 CR 最后一轮的 CR 表（须已合入），免去手工复制
-    $autoCr=$null
-    if(!$crTables.Count -and $upCrDir){
-        $cd=Join-Path $upCrDir $cfg.case
-        $rounds=@(if(Test-Path -LiteralPath $cd -PathType Container){Get-ChildItem -LiteralPath $cd -Directory|Where-Object {$_.Name -cmatch '^r[0-9]{2,4}$'}|Sort-Object {[int]$_.Name.Substring(1)}})
-        if($rounds.Count){
-            $lastUp=$rounds[-1];$autoCr=Join-Path $lastUp.FullName "CR_$($cfg.case)_$($lastUp.Name).xlsx"
-            if(!(Test-Path -LiteralPath (Join-Path $lastUp.FullName '合入') -PathType Container)){throw "SYS.2 的 $($cfg.case) 尚未合入（$cd\$($lastUp.Name) 下没有「合入」目录）。请先在 SYS.2 完成审核与合入，并用新版系统需求基线替换需求库中的文件后再运行；如确需全量核对，请清空 config\project.json 的 upstream.cr_dir。"}
-            $crRows=if(Test-Path -LiteralPath $autoCr -PathType Leaf){ReadSys2Cr $autoCr}else{$null}
-            if($null -eq $crRows){throw "找不到 SYS.2 的 CR 表，或其格式不符：$autoCr"}
-            . $useCr $crRows "SYS.2：runs\$($cfg.case)\$($lastUp.Name)\$([IO.Path]::GetFileName($autoCr))" $autoCr 'SYS.2 CR 表（自动查找）'
+    $autoFiles=@()
+    if($UpSrc.previousDir){
+        if($crTables.Count){throw 'upstream 同时提供了 CR 表和 previous_dir；请只选择一种增量依据'}
+        $changed=$up.delta
+        $crTables+=@([ordered]@{name=$up.origin;changes=$changed.Count;diff=$true})
+        $files+=@(EditionEvidence $UpSrc $up)
+    }
+    if(!$crTables.Count){
+        $a=AutoCr $UpSrc
+        if($a){
+            $crRows=ReadSys2Cr $a.path
+            if($null -eq $crRows){throw "不是 SYS.2 的 CR 表：$($a.path)"}
+            . $useCr $crRows $a.name $a.path 'SYS.2 CR 表（自动查找）'
+            $autoFiles+=$a
         }
     }
-    # 分析范围：有 SYS.2 CR 表时只分析其中变化的系统需求（增量）；否则核对范围内全部系统需求（全量）
+    $arch=$null;$allocation=$null
+    if($archSrc){
+        $arch=ReadSource $archSrc;$elements=$cfg.architecture.elements
+        $allocation=SoftwareAllocation $arch.items $elements
+        foreach($id in $elements){if(!$allocation.softwareIds.ContainsKey($id)){throw "architecture.elements 中的 $id 不是当前 SYS.3 有效的软件元素"}}
+        $refIds=@{};foreach($s in $sources){$refIds[$s.ref]=$true}
+        foreach($it in $arch.items){
+            if(!$allocation.related.ContainsKey($it.id)){continue}
+            if($sysMap.ContainsKey($it.id) -or $refIds.ContainsKey($it.id)){throw "架构依据 ID 重复：$($it.id)"}
+            $sources+=[ordered]@{ref=$it.id;file=$it.file;locator="SYS.3 $($it.chapter)";text=(CJ (SourceState $it))}
+        }
+        foreach($doc in $arch.docs){$files+=[ordered]@{key='';name="SYS.3：$($doc.file)";sha256=$doc.sha256;kind='系统架构基线'}}
+        $oldArch=$null;$archChanges=@();$archBasis=''
+        if($archSrc.previousDir){
+            $oldArch=$arch.prior.items;$archChanges=@($arch.delta.Keys);$archBasis=$arch.origin
+            $files+=@(EditionEvidence $archSrc $arch)
+        }else{
+            $a=AutoCr $archSrc
+            if($a){
+                $oldSnap=LoadJson (Join-Path (Split-Path $a.path) 'meta\snapshot.json')
+                if($oldSnap.project.project -cne $cfg.project -or $oldSnap.project.variant -cne $cfg.variant){throw 'SYS.3 的 CR 不属于当前项目或变体'}
+                $oldArch=@(Arr $oldSnap.baseline);$archBasis=$a.name
+                $archChanges=@(foreach($row in (RecordRows $a.path 'CR' @('系统架构ID','评审结论'))){
+                    if($row.data['评审结论'] -cin @('采纳','修改后采纳')){$row.data['系统架构ID']}
+                    elseif($row.data['评审结论'] -cne '退回'){throw "SYS.3 的 CR 表中有未审核条目：$($row.data['系统架构ID'])"}
+                })
+                $autoFiles+=$a;$files+=[ordered]@{key='';name=$a.name;sha256=(FileHash $a.path);kind='SYS.3 CR 表（自动查找）'}
+            }
+        }
+        if($archBasis){
+            $past=SoftwareAllocation $oldArch $elements
+            foreach($id in $archChanges){
+                foreach($it in @($past.related[$id],$allocation.related[$id])|Where-Object {$_}){
+                    foreach($u in $it.upstream){if($sysMap.ContainsKey($u) -and !$changed.Contains($u)){$changed[$u]=[ordered]@{op='关联变化';before='';source=$archBasis}}}
+                }
+            }
+            $crTables+=[ordered]@{name=$archBasis;changes=$archChanges.Count;kind='architecture'}
+        }
+    }
     $mode=if($crTables.Count){'增量'}else{'全量'}
-    if($mode -ceq '增量' -and !$changed.Count){throw "$((@($crTables|ForEach-Object name)) -join '、') 中没有属于本软件范围（upstream.prefixes）的系统需求变化。若本 CR 不涉及本软件，无需运行 SWE.1；若要全量核对，请移走 SYS.2 CR 表（自动查找的请清空 upstream.cr_dir）后运行。"}
+    if($mode -ceq '增量' -and !$changed.Count){NoImpact "$((@($crTables|ForEach-Object name)) -join '、') 中没有属于本软件范围（upstream.prefixes）的变化；无需运行 SWE.1。"}
     $traced=@{};foreach($b in $baseline){if(!$b.obsolete){foreach($u in @($b.upstream)){$traced[$u]=$true}}}
     $system=@(foreach($s in $up.items){
         $o=[ordered]@{};foreach($k in $s.Keys){$o[$k]=$s[$k]}
         $focus=if($mode -ceq '增量'){$changed.Contains($s.id)}else{!$s.obsolete -or $traced.ContainsKey($s.id)}
+        if($allocation){
+            $owners=@(Arr $allocation.owners[$s.id])
+            $state=if(@($owners|Where-Object {$elements -ccontains $_}).Count){'本软件'}elseif($owners.Count){'其他软件'}else{'未明确'}
+            $o.allocation=[ordered]@{status=$state;elements=$owners}
+            if($state -ceq '其他软件' -and !$traced.ContainsKey($s.id)){$focus=$false}
+        }
         if($focus){$o.focus=$true}
         if($changed.Contains($s.id)){$o.change=$changed[$s.id]}
         $o
     })
 
+    if($mode -ceq '增量' -and !@($system|Where-Object {$_.focus}).Count){NoImpact '变化均已明确分配给其他软件，且本软件没有既有追溯，无需运行 SWE.1。'}
     # 其他 CR 已分配的候选 ID（尚未进入基线的）先预留，避免并行 CR 分到同一个 ID
     $reserved=@()
     $runsRoot=Join-Path $root 'runs'
@@ -463,10 +431,10 @@ function PackRound{
         }
     }
 
-    $common=[IO.File]::ReadAllText((Join-Path $root 'prompts\common\swe1.md'),$enc)
-    $format=[IO.File]::ReadAllText((Join-Path $root 'prompts\common\reply-format.json'),$enc)
-    $parts=@("## 通用提示词（prompts/common/swe1.md）`n`n$($common.Trim())")
-    $promptFiles=@([ordered]@{file='prompts/common/swe1.md';sha256=(HashText $common)},[ordered]@{file='prompts/common/reply-format.json';sha256=(HashText $format)})
+    $rules=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'prompts\common\swe1.md'),$enc)
+    $format=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'prompts\common\reply-format.json'),$enc)
+    $parts=@("## 通用提示词（prompts/common/swe1.md）`n`n$($rules.Trim())")
+    $promptFiles=@([ordered]@{file='prompts/common/swe1.md';sha256=(HashText $rules)},[ordered]@{file='prompts/common/reply-format.json';sha256=(HashText $format)})
     $pdir=Join-Path $root 'prompts\project'
     if(Test-Path -LiteralPath $pdir){
         $pf=@(Get-ChildItem -LiteralPath $pdir -File -Filter '*.md'|Where-Object {$_.Name -cne 'README.md'})
@@ -481,12 +449,13 @@ function PackRound{
 
     $proj=[ordered]@{};foreach($x in $cfg.PSObject.Properties){if($x.Name -cne 'ai'){$proj[$x.Name]=$x.Value}}
     $snap=[ordered]@{tool=$ToolVersion;project=$proj;run=$runName;previous=$prevName;mode=$mode;cr_tables=$crTables;upstream=$up.docs;system=$system;baselines=$docList;baseline=$baseline;files=$files;sources=$sources;warnings=@($Sys2Warnings);prompt_files=$promptFiles;reserved=$reserved;previous_register=$prior;pr_answers=$answers;inputs_revised=$revised}
-    $snapRaw=JsonText $snap;$token=HashText $snapRaw
+    if($arch){$snap.architecture=$arch.docs}
+    $snapRaw=TaskSnapshotJson $snap @{};$token=HashText $snapRaw
     $meta=Join-Path $rd 'meta';[void][IO.Directory]::CreateDirectory($meta)
     PutText (Join-Path $meta 'snapshot.json') $snapRaw
     # 归档本轮输入，便于追溯（基线文档在需求库中，只记录指纹）；自动查找到的 SYS.2 CR 表归档到 input\_上游CR\SYS.2\（与通用引擎一致）
     foreach($f in $inputs){$dst=Join-Path (Join-Path $rd 'input') $f.rel;[void][IO.Directory]::CreateDirectory((Split-Path $dst));[IO.File]::WriteAllBytes($dst,(ReadAllBytesShared $f.file.FullName))}
-    if($autoCr){$dst=Join-Path $rd "input\_上游CR\SYS.2\$([IO.Path]::GetFileName($autoCr))";[void][IO.Directory]::CreateDirectory((Split-Path $dst));[IO.File]::WriteAllBytes($dst,(ReadAllBytesShared $autoCr))}
+    foreach($a in $autoFiles){$dst=Join-Path $rd "input\_上游CR\$($a.step)\$([IO.Path]::GetFileName($a.path))";[void][IO.Directory]::CreateDirectory((Split-Path $dst));[IO.File]::WriteAllBytes($dst,(ReadAllBytesShared $a.path))}
     $p=[ordered]@{run=$runName;previous=$prevName;rd=$rd;snap=(ConvertFrom-Json -InputObject $snapRaw);raw=$snapRaw;token=$token;parts=$parts;format=$format}
     $p.task=TaskText $p $p.snap $token ''
     PutText (Join-Path $rd 'task.md') $p.task
@@ -506,6 +475,7 @@ function TaskText($p,$snapObj,$token,$scopeNote){
 
 # ---------- 校验 AI 回复并生成 CR／PR 行；$scope 不为空时按子任务范围校验 ----------
 function BuildOutputs($snap,$reply,$scope){
+    AssertTaskEvidence $snap $reply @()
     foreach($k in 'changes','questions','other','resolved'){if($reply.$k -isnot [array]){throw "回复须包含数组字段：$k（无内容时写 []）"}}
     Need $reply @('handoff') '回复'
     $sysMap=@{};$focus=[ordered]@{};$cover=@{};$cited=@{}
@@ -526,6 +496,7 @@ function BuildOutputs($snap,$reply,$scope){
         foreach($u in $ids){
             if(!$sysMap.ContainsKey($u)){throw "$what 的上游需求 $u 不在系统需求基线（本软件范围）中"}
             if($sysMap[$u].obsolete){throw "$what 的上游需求 $u 已废止，不能再追溯"}
+            if($sysMap[$u].allocation.status -ceq '其他软件'){throw "$what 不得追溯由 SYS.3 明确分配给其他软件的需求 $u"}
         }
     }
     $base=@{};$baseCr=@{};$baseCh=@{};$baseTi=@{};$baseFile=@{};$baseAt=@{};$baseObs=@{};$baseUp=@{};$taken=@{};$alloc=[ordered]@{};$max=@{};$chSet=@{};$docRank=@{}
@@ -713,7 +684,10 @@ function BuildOutputs($snap,$reply,$scope){
             default{throw "other 条目的 kind 只能是 unchanged、not_applicable 或 context：$($o.kind)"}
         }
     }
-    foreach($s in $na.Keys){foreach($k in $swUp.Keys){if(@($swUp[$k]) -ccontains $s){throw "系统需求 $s 被判为不适用于本软件，但软件需求 $k 追溯了它：请统一结论"}}}
+    foreach($s in $na.Keys){
+        if($sysMap[$s].allocation.status -ceq '本软件'){throw "系统需求 $s 已分配给本软件，不能判为不适用；分配不合理时请提 PR"}
+        foreach($k in $swUp.Keys){if(@($swUp[$k]) -ccontains $s){throw "系统需求 $s 被判为不适用于本软件，但软件需求 $k 追溯了它：请统一结论"}}
+    }
     foreach($r in $reply.resolved){
         Need $r @('key','reason') 'resolved 条目'
         $null=& $refText $r "已解决 PR $($r.key)" $true
@@ -729,12 +703,15 @@ function BuildOutputs($snap,$reply,$scope){
     if($missing.Count){throw "以下系统需求未被处理（每条 focus 为 true 的系统需求都须出现在 changes、questions 或 other 的 refs 中）：$($missing -join '，')"}
     # 废止一致性：系统需求废止后，追溯它的软件需求须废止或调整上游需求
     foreach($s in $focus.Keys){
+        if($sysMap[$s].allocation.status -ceq '其他软件'){
+            foreach($k in $swUp.Keys){if($swUp[$k] -ccontains $s){throw "$k 仍追溯分配给其他软件的 $s，请调整追溯或废止"}}
+        }
         if(!$sysMap[$s].obsolete){continue}
         foreach($k in @($swUp.Keys)){if(@($swUp[$k]) -ccontains $s){throw "系统需求 $s 已废止，追溯它的软件需求 $k 须废止（op=delete）或调整上游需求（op=change，upstream 中去掉 $s）"}}
     }
     # 追溯缺口：本 CR 之后仍没有软件需求追溯、且本轮未判为不适用或待澄清的系统需求
     $tracedAfter=@{};foreach($k in $swUp.Keys){foreach($u in @($swUp[$k])){$tracedAfter[$u]=$true}}
-    $gap=@(Arr $snap.system|Where-Object {!$_.obsolete -and !$tracedAfter.ContainsKey($_.id) -and !$na.Contains($_.id) -and !$openRefs.ContainsKey($_.id)}|ForEach-Object id)
+    $gap=@(Arr $snap.system|Where-Object {!$_.obsolete -and $_.allocation.status -cne '其他软件' -and !$tracedAfter.ContainsKey($_.id) -and !$na.Contains($_.id) -and !$openRefs.ContainsKey($_.id)}|ForEach-Object id)
     $tr=New-Object 'System.Collections.Generic.List[object]'
     $row4={param($id,$type,$file,$loc,$text,$chg)$l=@($trace[$id]|Where-Object {$_});@($id,$type,$file,$loc,$text,$chg,((@($l|ForEach-Object {$_[0]})|Select-Object -Unique) -join '、'),((@($l|ForEach-Object {$_[1]}|Where-Object {$_})|Select-Object -Unique) -join "`n"),((@($l|ForEach-Object {$_[2]})|Select-Object -Unique) -join "`n"))}
     foreach($s in @(Arr $snap.system)){if($s.focus -or $cited.ContainsKey($s.id)){$tr.Add((& $row4 $s.id '系统需求' $s.file "章节 $($s.chapter)" $s.text $(if($s.change){$s.change.op}else{'—'})))}}
@@ -749,8 +726,9 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
     $st=$res.stat;$c=$st.conf;$lowMid=$c['中']+$c['低']
     $sys=@(Arr $snap.system);$focusN=@($sys|Where-Object {$_.focus}).Count
     $scopeText=if($snap.mode -ceq '增量'){
-        $ops=@($sys|Where-Object {$_.change}|ForEach-Object {$_.change.op})
-        "增量：依据 $((@($snap.cr_tables|ForEach-Object name)) -join '、') 中本软件范围内变化的系统需求 $focusN 条（新增 $(@($ops|Where-Object {$_ -ceq '新增'}).Count)、变更 $(@($ops|Where-Object {$_ -ceq '变更'}).Count)、废止 $(@($ops|Where-Object {$_ -ceq '废止'}).Count)）"
+        $ops=@($sys|Where-Object {$_.focus -and $_.change}|ForEach-Object {$_.change.op})
+        $linked=@($ops|Where-Object {$_ -ceq '关联变化'}).Count
+        "增量：依据 $((@($snap.cr_tables|ForEach-Object name)) -join '、') 中本软件范围内变化的系统需求 $focusN 条（新增 $(@($ops|Where-Object {$_ -ceq '新增'}).Count)、变更 $(@($ops|Where-Object {$_ -ceq '变更'}).Count)、废止 $(@($ops|Where-Object {$_ -ceq '废止'}).Count)$(if($linked){"、关联变化 $linked"})）"
     }else{"全量核对：未提供 SYS.2 CR 表，核对本软件范围内的系统需求 $focusN 条"}
     $refFiles=@(Arr $snap.files|Where-Object {$_.key})
     $docText=(@($snap.baselines|ForEach-Object {$f=$_.file;"$f（$($_.modules -join '、')，$(@($snap.baseline|Where-Object {$_.file -ceq $f}).Count) 条）"}) -join '；')
@@ -769,7 +747,7 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
         @('新建章节',$(if($res.newCh.Count){(@(foreach($d in $res.newCh.Keys){foreach($k in $res.newCh[$d].Keys){"$d：$k $($res.newCh[$d][$k])"}})) -join "`n"}else{'无'})),
         @('自动检查',$(if($st.lint){"$($st.lint) 条的需求正文有措辞提示（审核关注点中以【自动检查】开头），请顺带核对"}else{'无'})),
         @('ID 调整',$(if($st.idNotes.Count){$st.idNotes -join "`n"}else{'无'})),
-        @('建议审核方式',$(if($lowMid){"先看「AI置信度」为中、低的 $lowMid 条（已标色）及「审核关注点」，核对「上游系统需求」是否完整；再抽查置信度为高的条目；在「评审结论」列下拉选择 采纳／修改后采纳／退回"}else{'条目置信度均为高，可按「审核关注点」抽查，并核对「上游系统需求」后批量采纳；在「评审结论」列下拉选择结论'})),
+        @('建议审核方式','先核对安全相关、废止、跨模块接口、低置信度和自动提示的条目。AI 置信度不是批准依据；续轮优先看「轮间对照」，未沿用的条目须由评审人确认。'),
         @('未决 PR',$(if($res.pr.Count){"$($res.pr.Count) 个，见 $prName。在「项目方答复」列作答（或更新输入、系统需求基线）后运行 .\swe1.ps1 run -Case $($cfg.case) 继续"}else{"无。审核完成后运行 .\swe1.ps1 merge -Case $($cfg.case) 生成合入后的新版软件需求基线"})),
         @('输入追溯',"本轮需分析的系统需求和被引用的参考资料逐条列出处理结果（新增、变更、废止、已覆盖、不适用、PR），见「追溯」页"),
         @('读取提示',$(if($warn.Count){$warn -join "`n"}else{'无'})),
@@ -778,13 +756,15 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
     $stage=Join-Path $rd ('.export-'+[guid]::NewGuid().ToString('N'))
     [void][IO.Directory]::CreateDirectory($stage)
     try{
-        WriteWorkbook (Join-Path $stage $crName) @(
+        $review=RoundReview $rd $snap $reply $res.cr
+        WriteWorkbook (Join-Path $stage $crName) (@(
             @{name='概览';headers=@('项目','内容');widths=@(16,110);rows=$overview;keyBold=$true},
             (CrSheet $res.cr),
             @{name='追溯';headers=$trH;widths=$trW;rows=$res.trace;highlight=@(@{col=7;values=[ordered]@{'PR'=1;'不适用'=1}})}
-        )
+        )+$review.sheets)
         if($res.pr.Count){WriteWorkbook (Join-Path $stage $prName) @(PrSheet $res.pr)}
         $reg=[ordered]@{case=$cfg.case;run=$run;how=$how;mode=$snap.mode;changes=$reply.changes;questions=$reply.questions;resolved=$reply.resolved;not_applicable=$res.na;allocations=@($res.alloc.Values);handoff=$reply.handoff}
+        $reg.review_drafts=$review.drafts;$reg.review_set=$review.set;$reg.review_evidence=$review.evidence
         PutText (Join-Path $stage 'register.json') (JsonText $reg)
         [IO.File]::Move((Join-Path $stage $crName),(Join-Path $rd $crName))
         if($res.pr.Count){[IO.File]::Move((Join-Path $stage $prName),(Join-Path $rd $prName))}
@@ -798,12 +778,6 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
     }else{"下一步：在 CR 表「评审结论」「评审人」列完成审核后，运行 .\swe1.ps1 merge -Case $($cfg.case) 生成合入后的新版软件需求基线。"}
 }
 
-# ---------- 自动调用 AI：对话、本地校验、自动修正 ----------
-function ParseReply($text){
-    try{$r=ConvertFrom-Json -InputObject (ExtractJson $text)}catch{throw "回复不是有效的 JSON：$($_.Exception.Message)"}
-    if($r -isnot [pscustomobject]){throw '回复须为一个 JSON 对象'}
-    $r
-}
 function Converse($p,$text,$snap,$scope,$label,$token){
     $logDir=Join-Path $p.rd 'ai';[void][IO.Directory]::CreateDirectory($logDir)
     $sys='你是汽车电子软件工程师的助手。严格按用户消息中的规则完成软件需求分析，只输出一个 JSON 对象，不加任何说明文字。'
@@ -934,6 +908,8 @@ function MergeRound($rd){
     $reg=LoadJson (Join-Path $rd 'meta\register.json')
     $open=@($reg.questions|Where-Object {$_})
     if($open.Count){throw "本轮仍有 $($open.Count) 个未决 PR（$((@($open|ForEach-Object key)) -join '、')）。请答复或更新输入后运行 run 进入下一轮；某个问题决定不在本 CR 处理时，可在 PR 表中答复「本 CR 不处理」，下一轮会将其关闭。"}
+    CheckEditionEvidence $snap @{upstream=$UpSrc;architecture=$archSrc}
+    CheckSourceDocs $snap.architecture $archSrc
     foreach($b in @($snap.upstream)){
         $path=$upDocs[$b.file]
         if(!$path -or !(Test-Path -LiteralPath $path -PathType Leaf)){throw "找不到系统需求基线：$($b.file)"}
@@ -953,7 +929,7 @@ function MergeRound($rd){
     $chOf=@{};foreach($b in @($snap.baselines)){$chOf[$b.file]=@(@($b.chapters)|Where-Object {$_}|ForEach-Object chapter)}
 
     # 读取审核后的 CR 表：工具生成的列不可修改，可编辑章节号（仅新增）、需求标题、正文、验收准则、上游系统需求、需求属性与评审列
-    $crFile=Join-Path $rd (OutName 'CR' $name)
+    $crFile=Join-Path $rd (OutName 'CR' $name);$reviewHash=FileHash $crFile
     $fixed=@($crH|Where-Object {$crEdit -cnotcontains $_ -and $_ -cne '条目键'})
     $got=@{};$items=@()
     foreach($row in (RecordRows $crFile 'CR' $crH)){
@@ -987,6 +963,7 @@ function MergeRound($rd){
                 foreach($u in $upNow){
                     if(!$sysMap.ContainsKey($u)){throw "$($at)：上游系统需求 $u 不在系统需求基线（本软件范围）中"}
                     if($sysMap[$u].obsolete){throw "$($at)：上游系统需求 $u 已废止"}
+                    if($sysMap[$u].allocation.status -ceq '其他软件'){throw "$($at)：系统需求 $u 已分配给其他软件"}
                 }
             }
             if($it.op -ceq '变更'){
@@ -1015,7 +992,8 @@ function MergeRound($rd){
     $upAfter=@{};foreach($b in @(Arr $snap.baseline)){if(!$b.obsolete){$upAfter[$b.id]=@(Arr $b.upstream)}}
     foreach($it in $acc){if($it.op -ceq '废止'){$upAfter.Remove($it.id)}else{$upAfter[$it.id]=@($it.upstream)}}
     $tracedNow=@{};foreach($l in $upAfter.Values){foreach($u in @($l)){$tracedNow[$u]=$true}}
-    $gapNow=@(Arr $snap.system|Where-Object {!$_.obsolete -and !$tracedNow.ContainsKey($_.id) -and @($res.na) -cnotcontains $_.id}|ForEach-Object id)
+    foreach($s in $snap.system){if($s.focus -and ($s.obsolete -or $s.allocation.status -ceq '其他软件') -and $tracedNow.ContainsKey($s.id)){throw "审核结果保留了对已废止或已分配给其他软件的 $($s.id) 的追溯，请统一评审结论"}}
+    $gapNow=@(Arr $snap.system|Where-Object {!$_.obsolete -and $_.allocation.status -cne '其他软件' -and !$tracedNow.ContainsKey($_.id) -and @($res.na) -cnotcontains $_.id}|ForEach-Object id)
     [void][IO.Directory]::CreateDirectory($out)
     $notes=@();$docRows=@();$chDone=@()
     try{
@@ -1090,6 +1068,7 @@ function MergeRound($rd){
             '2. 用新版文件替换需求库中的原文件。',
             '3. 按项目规定登记新的软件需求基线版本。之后的 CR 将基于新基线分析；软件架构（SWE.2）和软件合格性测试（SWE.6）可依据本合入说明中的条目做增量更新。')
         PutText (Join-Path $out '合入说明.md') (($md -join "`n")+"`n")
+        WriteReleaseRecord $rd $snap $crFile $reviewHash
     }catch{[IO.Directory]::Delete($out,$true);throw}
     "已生成 $($cfg.case) $name 的合入结果：采纳 $($acc.Count) 条（退回 $($back.Count) 条），新版软件需求基线 $($docRows.Count) 份。"
     foreach($x in $docRows){"  runs\$($cfg.case)\$name\合入\$($x[0])：新增 $($x[1])、变更 $($x[2])$(if($x[3]){"、废止 $($x[3])"})，合入后共 $($x[4]) 条需求"}
@@ -1176,9 +1155,14 @@ if($Action -eq 'run'){
     if(!$Run -and $last -and !(IsExported $last.FullName) -and (Test-Path -LiteralPath (Join-Path $last.FullName 'reply.json')) -and (RoundTool $last.FullName) -cne $ToolVersion){
         "$($last.Name) 由旧版工具（$(RoundTool $last.FullName)）生成，回复格式已变化，按新版重新执行本轮。"
     }elseif(!$Run -and $last -and !(IsExported $last.FullName) -and (Test-Path -LiteralPath (Join-Path $last.FullName 'reply.json'))){
-        "检测到 $($last.Name) 已保存 AI 回复（reply.json），直接导入："
-        ExportRound $last.FullName
-        return
+        $packed=LoadJson (Join-Path $last.FullName 'meta\snapshot.json')
+        if((ProjectSig $packed.project) -cne (ProjectSig $cfg)){
+            "本轮范围或项目配置已变化，旧任务和回复将留档，按新配置重新打包。"
+        }else{
+            "检测到 $($last.Name) 已保存 AI 回复（reply.json），直接导入："
+            ExportRound $last.FullName
+            return
+        }
     }
     $p=PackRound
     "已读取 $($cfg.case) $($p.run) 的输入：$(InputSummary $p)。"

@@ -20,6 +20,7 @@
 - `baseline`：本步骤当前已批准的{{item}}，每条有 `id`、`module`、`file`、`chapter`、`title`、`type`（如有）、`fields`、追溯的上游 ID `upstream`，配置了属性时还有 `attributes`；`obsolete` 为 true 的已废止，只作参考。
 - `files`、`references`：参考资料切分后的段落，每段有唯一 `ref`、文件名 `file`、位置 `locator` 和文字 `text`（Excel 每行写成「表头：值 | 表头：值」；「〔删除线：…〕」「〔标色：…〕」等为格式标记）。按需引用，不要求逐段处理。
 - `warnings`：读取输入时的提示。若影响本步骤内容，针对受影响的上游条目提 PR。
+- 增量也可能来自两版完整上游基线的差异；已物理移除的 ID 在本轮标记为废止。`index_only` 只提供检索线索，不是作结论的依据；需要正文时提澄清或按 `context_note` 展开后再分析。不要把未展开误判为不适用。
 - `previous_register`、`pr_answers`、`inputs_revised`：仅续轮时提供，分别为上一轮的结论、项目方在 PR 表中的答复、本轮输入或基线相对上一轮是否有修订。
 
 ## 处理规则

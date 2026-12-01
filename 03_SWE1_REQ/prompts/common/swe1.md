@@ -19,6 +19,8 @@
 - `baseline`：当前已批准的软件需求，每条有 `id`、`module`、`file`、`chapter`、`title`、`text`、`criterion`、所追溯的系统需求 `upstream`，配置了需求属性时还有 `attributes`；`obsolete` 为 true 的已废止，只作参考。
 - `files`、`references`：本 CR 的参考资料（如接口信号清单、架构说明、标定参数表）切分后的段落，每段有唯一 `ref`、文件名 `file`、位置 `locator` 和文字 `text`，格式说明与 SYS.2 相同（Excel 每行写成「表头：值 | 表头：值」；「〔删除线：…〕」「〔标色：…〕」等为格式标记）。参考资料用于确定信号名、取值、参数，**不要求逐段处理**，按需引用。
 - `warnings`：读取输入时的提示。若影响软件需求内容，针对受影响的系统需求提 PR。
+- 两版完整基线也可得出增量。`change.op` 为「关联变化」时，需求原文可能未变，但 SYS.3 的分配或接口发生了变化。`allocation` 给出软件分配状态与元素 ID；相关架构条目在 `references` 中可按元素／接口 ID 引用。已明确分配的不能凭模块名推翻；「未明确」不等于不适用。
+- `index_only` 只提供检索线索，不能据此起草、判为已覆盖或关闭问题。确需正文时提澄清或按 `context_note` 展开，再形成结论。
 - `previous_register`、`pr_answers`、`inputs_revised`：仅续轮时提供，分别为上一轮的结论、项目方在 PR 表中的答复、本轮输入或基线相对上一轮是否有修订。
 
 ## 分析规则

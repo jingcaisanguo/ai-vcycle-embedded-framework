@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory,Position=0)][ValidateSet('run','pack','export','merge','show','status','report')][string]$Action,
     [ValidatePattern('^CR-[A-Za-z0-9][A-Za-z0-9_-]{0,55}$')][string]$Case,
     [ValidatePattern('^r[0-9]{2,4}$')][string]$Run,
-    [ValidatePattern('^r[0-9]{2,4}$')][string]$Previous
+    [ValidatePattern('^r[0-9]{2,4}$')][string]$Previous,
+    [string]$Workspace
 )
 # SWE.4 软件单元验证：依据 SWE.3 合入后的详细设计基线和 SWE.3 的 CR 表，起草单元测试用例的 CR／PR 表，审核后合入新版单元测试规范，生成测试结果记录表并汇总测试报告。
 # 处理逻辑在仓库根目录的 common\VStep.ps1（各步骤共用），本步骤的字段与规则见 common\steps\SWE4.json 和 prompts\common\swe4.md。
