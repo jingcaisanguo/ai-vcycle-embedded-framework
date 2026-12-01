@@ -1,0 +1,177 @@
+{
+    "changes":  [
+                    {
+                        "key":  "C-IT-WIPE-SWITCH",
+                        "op":  "change",
+                        "module":  "雨刮管理",
+                        "target":  "IT_WIPE_001",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "雨刮开关、间歇旋钮与电机请求",
+                        "fields":  {
+                                       "测试步骤":  "1. 由 IO 硬件抽象桩置 WiperSwitchSts = Low；2. 置 WiperSwitchSts = High；3. 置 WiperSwitchSts = Int、WiperIntKnobPos = 4，由停止位桩在每次 WiperMotorReq = Low 后给出回位",
+                                       "预期结果":  "1. WiperMotorReq = Low 送达 IO 硬件抽象；2. WiperMotorReq = High；3. 雨刮控制收到 WiperIntKnobPos = 4，WiperMotorReq 以 2 s 间隔发出 Low，每次回位后为 Off"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "接口 SWA_WIPE_003 增加 WiperIntKnobPos。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SWA_WIPE_003",
+                                     "SW_REQ_WIPE_006"
+                                 ]
+                    },
+                    {
+                        "key":  "C-IT-PARK",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "1",
+                        "chapter_title":  "",
+                        "title":  "停止位输入",
+                        "fields":  {
+                                       "测试方法":  "接口测试",
+                                       "测试环境":  "SIL",
+                                       "前置条件":  "PowerMode = ON，WiperSwitchSts = Int，WiperIntKnobPos = 1",
+                                       "测试步骤":  "1. 等待 WiperMotorReq = Low 后，由停止位桩置 WiperParkSts 由 NotParked 变为 Parked",
+                                       "预期结果":  "1. 雨刮控制收到回位，WiperMotorReq = Off"
+                                   },
+                        "upstream":  [
+                                         "SWA_WIPE_007"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增接口 SWA_WIPE_007（停止位输入）。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SWA_WIPE_007"
+                                 ]
+                    },
+                    {
+                        "key":  "C-IT-WASH-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "2",
+                        "chapter_title":  "",
+                        "title":  "洗涤刮刷请求传递",
+                        "fields":  {
+                                       "测试方法":  "接口测试",
+                                       "测试环境":  "SIL",
+                                       "前置条件":  "PowerMode = ON，WiperSwitchSts = Off",
+                                       "测试步骤":  "1. 由 IO 硬件抽象桩置 WashSwitchSts = Pressed 并保持 1 s；2. 置 WashSwitchSts = Released，由停止位桩给出 3 次由 NotParked 变为 Parked",
+                                       "预期结果":  "1. WashPumpReq = On，WashWipeReq = On，WiperMotorReq = Low；2. WashPumpReq = Off；第 3 次回位后 WashWipeReq = Off，WiperMotorReq = Off"
+                                   },
+                        "upstream":  [
+                                         "SWA_WIPE_008",
+                                         "SWA_WIPE_007"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增接口 SWA_WIPE_008（洗涤刮刷请求），后刮计次使用 SWA_WIPE_007。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SWA_WIPE_008",
+                                     "SWA_WIPE_007"
+                                 ]
+                    },
+                    {
+                        "key":  "C-IT-WIPE-ARB",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "3",
+                        "chapter_title":  "动态行为",
+                        "title":  "雨刮请求仲裁",
+                        "fields":  {
+                                       "测试方法":  "时序测试",
+                                       "测试环境":  "SIL",
+                                       "前置条件":  "PowerMode = ON，WiperSwitchSts = High",
+                                       "测试步骤":  "1. 由 IO 硬件抽象桩置 WashSwitchSts = Pressed 并保持 1 s；2. 保持按下，置 WiperSwitchSts = Off",
+                                       "预期结果":  "1. WashWipeReq = On，WiperMotorReq 保持 High；2. WiperMotorReq = Low"
+                                   },
+                        "upstream":  [
+                                         "SWA_WIPE_009"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增动态行为 SWA_WIPE_009（雨刮电机请求仲裁）。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SWA_WIPE_009"
+                                 ]
+                    },
+                    {
+                        "key":  "C-IT-WASH-DEB",
+                        "op":  "change",
+                        "module":  "雨刮管理",
+                        "target":  "IT_WIPE_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+                                       "测试步骤":  "1. 由 IO 硬件抽象桩置 WashSwitchSts = Pressed 并保持 0.4 s 后置 Released；2. 置 WashSwitchSts = Pressed 并保持 0.6 s；3. 置 WashSwitchSts = Released",
+                                       "预期结果":  "1. WashPumpReq 保持 Off；2. WashPumpReq = On 送达 IO 硬件抽象；3. WashPumpReq = Off"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "接口未变，但 SW_REQ_WIPE_003 增加 0.5 s 按压条件（关联变化），原用例按下即检查 WashPumpReq = On 已不成立。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SWA_WIPE_005",
+                                     "SWA_WIPE_006",
+                                     "SW_REQ_WIPE_003"
+                                 ]
+                    }
+                ],
+    "questions":  [
+
+                  ],
+    "other":  [
+                  {
+                      "kind":  "unchanged",
+                      "target":  "IT_LAMP_002",
+                      "why":  "开路判定时间由 100 ms 改为 200 ms，用例按「保持至 LowBeamOpenFault 置位」注入，预期不受影响。",
+                      "refs":  [
+                                   "SWA_LAMP_003"
+                               ]
+                  },
+                  {
+                      "kind":  "unchanged",
+                      "target":  "IT_LAMP_003",
+                      "why":  "车门状态与顶灯请求的接口内容未变；电源 OFF 下的点亮由 SWE.6 验证。",
+                      "refs":  [
+                                   "SWA_LAMP_006",
+                                   "SWA_LAMP_007"
+                               ]
+                  },
+                  {
+                      "kind":  "unchanged",
+                      "target":  "IT_LAMP_004",
+                      "why":  "电源模式接口未变，SW_REQ_LAMP_004、SW_REQ_WIPE_003 的变化不影响电源模式的分发。",
+                      "refs":  [
+                                   "SWA_COM_003"
+                               ]
+                  }
+              ],
+    "resolved":  [
+
+                 ],
+    "handoff":  "本轮修改 2 条、新增 3 条用例：雨刮开关接口增加间歇旋钮，洗涤开关用例按 0.5 s 去抖修改（关联变化），新增停止位输入、洗涤刮刷请求和雨刮请求仲裁用例；灯光相关的 3 条用例不受影响。建议重点核对仲裁用例的优先级组合。",
+    "token":  "03ff3563f4638cf8cbe657a3e8445286862ee83463a77468aeae80d86590346c"
+}

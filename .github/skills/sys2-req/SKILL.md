@@ -102,4 +102,5 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
 ## 参考
 
 - [方法论](../../../01_SYS2_REQ/docs/00-方法论.md)、[项目接入配置](../../../01_SYS2_REQ/docs/01-项目接入配置.md)、[执行与续跑](../../../01_SYS2_REQ/docs/03-执行与续跑.md)、[CR 与 PR 表说明](../../../01_SYS2_REQ/docs/04-CR与PR表说明.md)、[固化项与标准格式](../../../01_SYS2_REQ/docs/07-固化项与标准格式.md)、[在 VS Code 中使用](../../../01_SYS2_REQ/docs/08-在VSCode中使用Copilot智能体.md)
+- 下一步：[SYS.3 系统架构设计](../sys3-arch/SKILL.md)；[SWE.1 软件需求分析](../swe1-req/SKILL.md)；[SYS.5 系统合格性测试](../sys5-qt/SKILL.md)（下游用同一 CR 编号运行时自动找到本步骤已合入的 CR 表）
 - 完整示例：`01_SYS2_REQ/examples/灯光雨刮示例/`

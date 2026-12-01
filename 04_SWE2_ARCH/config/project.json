@@ -1,0 +1,39 @@
+{
+  "project": "",
+  "variant": "",
+  "baseline_version": "",
+  "software": "",
+  "ai_environment": "",
+  "ai": {
+    "mode": "manual",
+    "url": "",
+    "model": "",
+    "api_key_env": "SWE2_AI_KEY",
+    "auth_header": "Authorization",
+    "auth_prefix": "Bearer ",
+    "proxy": "system",
+    "temperature": 0,
+    "json_mode": false,
+    "timeout_sec": 600,
+    "max_repair": 2,
+    "split": "auto",
+    "split_threshold_chars": 80000
+  },
+  "upstream": {
+    "dir": "",
+    "files": ["灯光管理_软件需求.xlsx", "雨刮管理_软件需求.xlsx"],
+    "prefixes": [],
+    "exclude": {},
+    "cr_dir": "../03_SWE1_REQ/runs"
+  },
+  "baseline_dir": "",
+  "modules": [
+    {"name": "公共", "prefix": "SWA_COM_", "digits": 3, "start": 1, "baseline_file": "公共_软件架构.xlsx", "description": "作为接口端点的 BSW 服务（IO 硬件抽象、通信）与公共接口（如电源模式）"},
+    {"name": "灯光管理", "prefix": "SWA_LAMP_", "digits": 3, "start": 1, "baseline_file": "灯光管理_软件架构.xlsx", "description": "外灯、内灯控制组件及其接口与动态行为"},
+    {"name": "雨刮管理", "prefix": "SWA_WIPE_", "digits": 3, "start": 1, "baseline_file": "雨刮管理_软件架构.xlsx", "description": "雨刮、洗涤控制组件及其接口与动态行为"}
+  ],
+  "field_values": {
+    "所在层": ["应用层", "中间层", "BSW"]
+  },
+  "attributes": []
+}

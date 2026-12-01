@@ -1,0 +1,19 @@
+{
+  "code": "SWE4", "step": "SWE.4", "title": "软件单元验证", "dir": "06_SWE4_UT", "script": "swe4.ps1", "skill": "swe4-ut", "version": "SWE4-v1",
+  "kind": "test", "item": "单元测试用例", "sheet": "单元测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "被测单元",
+  "type_field": "", "baseline_template": "单元测试规范_模板.xlsx",
+  "fields": [
+    {"name": "测试方法", "values": ["功能", "边界值", "等价类", "异常"], "configurable": true, "required": true, "width": 10},
+    {"name": "前置条件", "width": 30, "hint": "执行前的状态与初始设置；没有时写空字符串"},
+    {"name": "测试步骤", "main": true, "required": true, "width": 52, "hint": "按编号写操作或激励及其取值、持续时间"},
+    {"name": "预期结果", "required": true, "lint": true, "width": 46, "hint": "与测试步骤编号对应、可观察可判定的结果（信号取值、时间及允差）"}
+  ],
+  "upstream": {"format": "SWE3", "name": "软件单元", "required": true},
+  "context": null,
+  "example": {
+    "key": "C-UT-WASH-DEB", "module": "雨刮管理", "title": "洗涤开关去抖边界",
+    "fields": {"测试方法": "边界值", "前置条件": "PowerMode = ON，去抖计数器为 0", "测试步骤": "1. 置 WashSwitchSts = Pressed，连续调用 Wash_PumpCtrl 49 次；2. 再调用 1 次", "预期结果": "1. WashPumpReq 保持 Off；2. WashPumpReq = On"},
+    "upstream": ["DD_WIPE_002"], "refs": ["DD_WIPE_002"],
+    "question_key": "Q-UT-STUB", "question": "Wash_PumpCtrl 读取 PowerMode 的接口函数是否需要打桩？", "question_refs": ["DD_WIPE_002"]
+  }
+}

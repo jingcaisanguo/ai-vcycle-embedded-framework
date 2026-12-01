@@ -1,0 +1,184 @@
+{
+    "changes":  [
+                    {
+                        "key":  "C-SYIT-DOOR-WAKE",
+                        "op":  "change",
+                        "module":  "灯光",
+                        "target":  "SYIT_LAMP_003",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "车门状态、唤醒与顶灯驱动",
+                        "fields":  {
+                                       "测试步骤":  "1. 电源 ON 时打开 1 号门；2. 关闭所有车门；3. 将电源置 OFF，待 ZCU 进入休眠后打开 1 号门",
+                                       "预期结果":  "1. ZCU 采集到车门打开，顶灯 PWM 输出占空比 100 %；2. 占空比在 10 s（允差 ±0.5 s）内降至 0 %；3. ZCU 被车门唤醒，顶灯 PWM 输出占空比 100 %"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "车门状态输入接口增加电源 OFF 下的唤醒（SYS_ARC_LAMP_007 变更）；顶灯驱动对应的 SYS_REQ_INTL_001 扩展到电源 OFF（关联变化）。",
+                        "impact":  "无",
+                        "confidence":  "中",
+                        "attention":  "ZCU 进入休眠的判定条件与等待时间请按硬件规范设置。",
+                        "refs":  [
+                                     "SYS_ARC_LAMP_007",
+                                     "SYS_ARC_LAMP_008",
+                                     "SYS_REQ_INTL_001"
+                                 ]
+                    },
+                    {
+                        "key":  "C-SYIT-PARK",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1",
+                        "chapter_title":  "",
+                        "title":  "停止位反馈采集",
+                        "fields":  {
+                                       "测试方法":  "接口测试",
+                                       "测试环境":  "台架",
+                                       "前置条件":  "ZCU 与雨刮开关、雨刮电机按整车线束连接，电源 ON，挡风玻璃湿润",
+                                       "测试步骤":  "1. 雨刮开关置低速档，运行 5 个刮刷周期",
+                                       "预期结果":  "1. 每个刮刷周期 ZCU 采集到 1 次由非停止位变为停止位，共 5 次"
+                                   },
+                        "upstream":  [
+                                         "SYS_ARC_WIPE_010"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增接口 SYS_ARC_WIPE_010（停止位反馈）。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_ARC_WIPE_010"
+                                 ]
+                    },
+                    {
+                        "key":  "C-SYIT-WASH-SEQ",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "3",
+                        "chapter_title":  "动态行为",
+                        "title":  "洗涤联动刮刷时序",
+                        "fields":  {
+                                       "测试方法":  "时序测试",
+                                       "测试环境":  "台架",
+                                       "前置条件":  "ZCU 与洗涤开关、洗涤泵、雨刮电机按整车线束连接，电源 ON，雨刮开关 Off",
+                                       "测试步骤":  "1. 按下洗涤开关并保持 2 s；2. 松开洗涤开关",
+                                       "预期结果":  "1. 按下 0.5 s（允差 ±0.5 s）后洗涤泵运转，雨刮电机低速运转；2. 洗涤泵立即停止，雨刮继续低速刮刷 3 次（停止位计次）后停在停止位"
+                                   },
+                        "upstream":  [
+                                         "SYS_ARC_WIPE_011"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增动态行为 SYS_ARC_WIPE_011（洗涤联动刮刷时序）。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_ARC_WIPE_011"
+                                 ]
+                    },
+                    {
+                        "key":  "C-SYIT-WASH-DEB",
+                        "op":  "change",
+                        "module":  "雨刮",
+                        "target":  "SYIT_WIPE_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+                                       "前置条件":  "ZCU 与洗涤开关、洗涤泵按整车线束连接，电源 ON；洗涤开关由台架开关模拟器控制按下时长",
+                                       "测试步骤":  "1. 按下洗涤开关 0.3 s 后松开；2. 按下洗涤开关并保持 1 s；3. 松开洗涤开关",
+                                       "预期结果":  "1. 洗涤泵不运转；2. 按下 0.5 s 后洗涤泵驱动输出导通，洗涤泵运转；3. 洗涤泵停止"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "接口未变，但 SYS_REQ_WIPE_003 增加 0.5 s 按压条件（关联变化），原用例按下即运转的预期已不成立。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_ARC_WIPE_006",
+                                     "SYS_ARC_WIPE_008",
+                                     "SYS_REQ_WIPE_003"
+                                 ]
+                    },
+                    {
+                        "key":  "C-SYIT-KNOB",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1",
+                        "chapter_title":  "",
+                        "title":  "间歇旋钮输入",
+                        "fields":  {
+                                       "测试方法":  "接口测试",
+                                       "测试环境":  "台架",
+                                       "前置条件":  "ZCU 与实物组合开关、雨刮电机按整车线束连接，电源 ON，挡风玻璃湿润，雨刮开关置间歇档",
+                                       "测试步骤":  "1. 间歇旋钮依次置 1、2、3、4 档，每档保持 20 s",
+                                       "预期结果":  "1. ZCU 采集到的间歇旋钮档位依次为 1、2、3、4，雨刮间歇间隔依次为 8 s、6 s、4 s、2 s（允差 ±0.5 s）"
+                                   },
+                        "upstream":  [
+                                         "SYS_ARC_WIPE_012"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增接口 SYS_ARC_WIPE_012（间歇旋钮输入）；激励方式按 Q-SYIT-KNOB-SIM 的答复使用实物组合开关。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_ARC_WIPE_012",
+                                     "SYS_REQ_WIPE_006"
+                                 ]
+                    }
+                ],
+    "questions":  [
+
+                  ],
+    "other":  [
+                  {
+                      "kind":  "unchanged",
+                      "target":  "SYIT_WIPE_001",
+                      "why":  "雨刮电机驱动接口只是增加了需求分配，接口定义未变，已有用例仍适用。",
+                      "refs":  [
+                                   "SYS_ARC_WIPE_007"
+                               ]
+                  },
+                  {
+                      "kind":  "unchanged",
+                      "target":  "SYIT_LAMP_002",
+                      "why":  "开路判定时间由 100 ms 改为 200 ms，用例保持断开 1 s，预期不受影响。",
+                      "refs":  [
+                                   "SYS_ARC_LAMP_006",
+                                   "SYS_ARC_COM_006"
+                               ]
+                  },
+                  {
+                      "kind":  "unchanged",
+                      "target":  "SYIT_LAMP_004",
+                      "why":  "电源模式信号的接收与分发未变。",
+                      "refs":  [
+                                   "SYS_ARC_COM_005"
+                               ]
+                  }
+              ],
+    "resolved":  [
+                     {
+                         "key":  "Q-SYIT-KNOB-SIM",
+                         "reason":  "依据项目方答复（选 A：使用实物组合开关），新增间歇旋钮输入的集成测试用例。",
+                         "refs":  [
+                                      "SYS_ARC_WIPE_012"
+                                  ]
+                     }
+                 ],
+    "handoff":  "本轮按 PR 答复新增「间歇旋钮输入」用例（使用实物组合开关），其余条目与上一轮相同。",
+    "token":  "c695bae1544e0ff1c40b29f651606de23a6b9dd4c6ed56500ac6fdbdd2d026ca"
+}

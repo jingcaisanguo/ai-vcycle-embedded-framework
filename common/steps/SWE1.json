@@ -1,0 +1,16 @@
+{
+  "code": "SWE1",
+  "step": "SWE.1",
+  "title": "软件需求分析",
+  "dir": "03_SWE1_REQ",
+  "external": true,
+  "item": "软件需求",
+  "sheet": "软件需求",
+  "id_col": "需求ID",
+  "cr_id_col": "软件需求ID",
+  "up_col": "上游需求",
+  "fields": [
+    {"name": "需求内容", "main": true},
+    {"name": "验收准则"}
+  ]
+}

@@ -4,9 +4,9 @@ param()
 # 检查各种客户输入格式的读取与常见错误拦截。不修改当前工程，不访问外网。
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-. (Join-Path $root 'tools\OfficeXml.ps1')
-. (Join-Path $root 'tools\Inputs.ps1')
-. (Join-Path $root 'tools\AiClient.ps1')
+. (Join-Path $root '..\common\OfficeXml.ps1')
+. (Join-Path $root '..\common\Inputs.ps1')
+. (Join-Path $root '..\common\AiClient.ps1')
 $ex=Join-Path $root 'examples\灯光雨刮示例'
 $exRuns=Join-Path $ex 'runs\CR-DEMO-01'
 $case='CR-DEMO-01'
@@ -17,10 +17,12 @@ $crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线�
 function CL($name){$i=[array]::IndexOf($crH,$name);if($i -lt 0){throw "CR 表没有「$name」列"};ColumnName ($i+1)}
 
 function NewWs($customerDir){
-    $ws=Join-Path $tmp ([guid]::NewGuid().ToString('N'))
+    # 临时工作区：<临时目录>\<步骤目录名>，共用工具目录 common 放在同级
+    $box=Join-Path $tmp ([guid]::NewGuid().ToString('N'));$ws=Join-Path $box (Split-Path $root -Leaf)
     [void][IO.Directory]::CreateDirectory($ws)
+    Copy-Item -LiteralPath (Join-Path (Split-Path $root -Parent) 'common') -Destination $box -Recurse
     Copy-Item -LiteralPath (Join-Path $root 'sys2.ps1') -Destination $ws
-    foreach($d in 'tools','prompts'){Copy-Item -LiteralPath (Join-Path $root $d) -Destination $ws -Recurse}
+    foreach($d in @('prompts')){Copy-Item -LiteralPath (Join-Path $root $d) -Destination $ws -Recurse}
     Get-ChildItem -LiteralPath (Join-Path $ws 'prompts\project') -File|Where-Object Name -ne '.gitkeep'|ForEach-Object {[IO.File]::Delete($_.FullName)}
     Copy-Item -Path (Join-Path $ex 'prompts\project\*') -Destination (Join-Path $ws 'prompts\project')
     Copy-Item -LiteralPath (Join-Path $ex 'config') -Destination $ws -Recurse
@@ -536,6 +538,13 @@ try{
     & $t run -Case $case|Out-Null
     Same (CrRows (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx')) (CrRows $r2Ex) '分组方式第 2 轮 CR 表'
     Check (!(Test-Path -LiteralPath (Join-Path (RunDir $ws 'r02') 'PR_CR-DEMO-01_r02.xlsx'))) '分组方式第 2 轮不应再有未决 PR'
+    # 同一轮换一种回复重做：「待定」PR 关闭后仍有未归入模块的段落时用新编号提 PR（不与已关闭的 PR 重号）；其答复同时告知其他分组
+    [IO.Directory]::Delete((RunDir $ws 'r02'),$true)
+    PutText (Join-Path $mock 'part-light.json') (PartReply $r2src $allRefs @('外灯','内灯') $true @('D03-L0001') $extra)
+    & $t run -Case $case|Out-Null
+    $un=@(ReadSheets (Join-Path (RunDir $ws 'r02') 'PR_CR-DEMO-01_r02.xlsx') 'PR'|Select-Object -Skip 1|Where-Object {([string]$_.cells['C']).StartsWith('Q-UNASSIGNED-D03')})
+    Check ($un.Count -eq 1 -and $un[0].cells['C'] -ceq 'Q-UNASSIGNED-D03-2' -and $un[0].cells['G'] -like 'D03-L0001*') '「待定」PR 关闭后仍未归入模块的段落应用新编号提 PR'
+    Check ([IO.File]::ReadAllText((Join-Path (RunDir $ws 'r02') 'ai\part2-task.md'),$enc).Contains('B：联系人信息，不属于本系统。')) '「待定」PR 的答复应告知其他分组'
 
     # 9. VS Code Copilot 技能文件（在仓库根目录 .github\skills 下；只复制了本步骤目录时跳过）：名称与目录一致、符合命名规则，说明不超长，引用的文档存在
     $sk=Join-Path (Split-Path $root -Parent) '.github\skills\sys2-req\SKILL.md'

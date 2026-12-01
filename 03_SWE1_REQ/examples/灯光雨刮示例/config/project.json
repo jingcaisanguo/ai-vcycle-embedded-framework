@@ -1,0 +1,36 @@
+{
+  "project": "ZCU 车身域控（教学示例）",
+  "variant": "LAB-A",
+  "baseline_version": "SWE-BL-1.0",
+  "software": "ZCU 中间层 BCM（灯光、雨刮）",
+  "ai_environment": "教学示例：公司批准的内部大模型服务",
+  "ai": {
+    "mode": "manual",
+    "url": "",
+    "model": "",
+    "api_key_env": "SWE1_AI_KEY",
+    "auth_header": "Authorization",
+    "auth_prefix": "Bearer ",
+    "proxy": "system",
+    "temperature": 0,
+    "json_mode": false,
+    "timeout_sec": 600,
+    "max_repair": 2,
+    "split": "auto",
+    "split_threshold_chars": 80000
+  },
+  "upstream": {
+    "dir": "examples/灯光雨刮示例/upstream",
+    "files": ["灯光_系统需求.xlsx", "雨刮_系统需求.xlsx"],
+    "prefixes": []
+  },
+  "baseline_dir": "examples/灯光雨刮示例/baseline",
+  "modules": [
+    {"name": "灯光管理", "prefix": "SW_REQ_LAMP_", "digits": 3, "start": 1, "baseline_file": "灯光管理_软件需求.xlsx", "description": "中间层外灯、内灯控制：输入信号判断、灯光请求输出、故障判定与上报"},
+    {"name": "雨刮管理", "prefix": "SW_REQ_WIPE_", "digits": 3, "start": 1, "baseline_file": "雨刮管理_软件需求.xlsx", "description": "中间层雨刮与洗涤控制：开关档位识别、刮刷与洗涤请求输出"}
+  ],
+  "attributes": [
+    {"name": "需求类型", "values": ["功能", "接口", "诊断", "非功能"], "required": true, "description": "功能：输入到输出的处理逻辑；接口：对外信号或报文的发送约定；诊断：故障判定与上报；非功能：时序、资源等约束"},
+    {"name": "安全等级", "values": ["QM", "ASIL A", "ASIL B"], "required": true, "description": "继承自系统需求或安全概念；未涉及功能安全的为 QM"}
+  ]
+}

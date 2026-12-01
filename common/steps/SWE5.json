@@ -1,0 +1,20 @@
+{
+  "code": "SWE5", "step": "SWE.5", "title": "软件集成测试", "dir": "07_SWE5_IT", "script": "swe5.ps1", "skill": "swe5-it", "version": "SWE5-v1",
+  "kind": "test", "item": "集成测试用例", "sheet": "集成测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "上游架构",
+  "type_field": "", "baseline_template": "集成测试规范_模板.xlsx",
+  "fields": [
+    {"name": "测试方法", "values": ["接口测试", "时序测试", "故障注入", "资源测试"], "configurable": true, "required": true, "width": 10},
+    {"name": "测试环境", "values": ["SIL", "HIL", "台架"], "configurable": true, "required": true, "width": 8},
+    {"name": "前置条件", "width": 30, "hint": "执行前的状态与初始设置；没有时写空字符串"},
+    {"name": "测试步骤", "main": true, "required": true, "width": 52, "hint": "按编号写操作或激励及其取值、持续时间"},
+    {"name": "预期结果", "required": true, "lint": true, "width": 46, "hint": "与测试步骤编号对应、可观察可判定的结果（信号取值、时间及允差）"}
+  ],
+  "upstream": {"format": "SWE2", "name": "软件架构", "types": ["接口", "动态行为"], "required": true},
+  "context": {"format": "SWE1", "name": "软件需求"},
+  "example": {
+    "key": "C-IT-WASH-WIPE", "module": "雨刮管理", "title": "洗涤刮刷请求传递",
+    "fields": {"测试方法": "接口测试", "测试环境": "SIL", "前置条件": "PowerMode = ON，WiperSwitchSts = Off", "测试步骤": "1. 置 WashSwitchSts = Pressed 持续 1 s；2. 置 WashSwitchSts = Released，模拟 WiperParkSts 3 次由 NotParked 变为 Parked", "预期结果": "1. WashWipeReq = On，WiperMotorReq = Low；2. 第 3 次回位后 WashWipeReq = Off，WiperMotorReq = Off"},
+    "upstream": ["SWA_WIPE_008"], "refs": ["SWA_WIPE_008"],
+    "question_key": "Q-IT-SIL-PARK", "question": "SIL 环境中 WiperParkSts 由谁模拟？", "question_refs": ["SWA_WIPE_007"]
+  }
+}

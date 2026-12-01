@@ -1,0 +1,67 @@
+{
+    "rows":  [
+                 {
+                     "id":  "IT_LAMP_001",
+                     "title":  "外灯输入与近光灯请求",
+                     "doc":  "灯光管理_集成测试.xlsx",
+                     "up":  "SWA_LAMP_003、SWA_LAMP_004",
+                     "chg":  "回归"
+                 },
+                 {
+                     "id":  "IT_LAMP_002",
+                     "title":  "开路诊断与故障指示链路",
+                     "doc":  "灯光管理_集成测试.xlsx",
+                     "up":  "SWA_LAMP_003、SWA_LAMP_005",
+                     "chg":  "回归"
+                 },
+                 {
+                     "id":  "IT_LAMP_003",
+                     "title":  "车门状态与顶灯请求",
+                     "doc":  "灯光管理_集成测试.xlsx",
+                     "up":  "SWA_LAMP_006、SWA_LAMP_007",
+                     "chg":  "回归"
+                 },
+                 {
+                     "id":  "IT_LAMP_004",
+                     "title":  "电源模式分发",
+                     "doc":  "灯光管理_集成测试.xlsx",
+                     "up":  "SWA_COM_003",
+                     "chg":  "回归"
+                 },
+                 {
+                     "id":  "IT_WIPE_001",
+                     "title":  "雨刮开关、间歇旋钮与电机请求",
+                     "doc":  "雨刮管理_集成测试.xlsx",
+                     "up":  "SWA_WIPE_003、SWA_WIPE_004",
+                     "chg":  "变更"
+                 },
+                 {
+                     "id":  "IT_WIPE_003",
+                     "title":  "停止位输入",
+                     "doc":  "雨刮管理_集成测试.xlsx",
+                     "up":  "SWA_WIPE_007",
+                     "chg":  "新增"
+                 },
+                 {
+                     "id":  "IT_WIPE_002",
+                     "title":  "洗涤开关与洗涤泵请求",
+                     "doc":  "雨刮管理_集成测试.xlsx",
+                     "up":  "SWA_WIPE_005、SWA_WIPE_006",
+                     "chg":  "变更"
+                 },
+                 {
+                     "id":  "IT_WIPE_004",
+                     "title":  "洗涤刮刷请求传递",
+                     "doc":  "雨刮管理_集成测试.xlsx",
+                     "up":  "SWA_WIPE_008、SWA_WIPE_007",
+                     "chg":  "新增"
+                 },
+                 {
+                     "id":  "IT_WIPE_005",
+                     "title":  "雨刮请求仲裁",
+                     "doc":  "雨刮管理_集成测试.xlsx",
+                     "up":  "SWA_WIPE_009",
+                     "chg":  "新增"
+                 }
+             ]
+}

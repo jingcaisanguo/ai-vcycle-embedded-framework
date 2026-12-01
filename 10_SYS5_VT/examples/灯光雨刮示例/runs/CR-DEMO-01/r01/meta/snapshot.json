@@ -1,0 +1,463 @@
+{
+    "tool":  "SYS5-v1",
+    "step":  "SYS.5",
+    "project":  {
+                    "project":  "ZCU 车身域控（教学示例）",
+                    "variant":  "LAB-A",
+                    "baseline_version":  "SYQT-BL-1.0",
+                    "software":  "ZCU 车身域控系统（灯光、雨刮）",
+                    "ai_environment":  "教学示例：公司批准的内部大模型服务",
+                    "upstream":  {
+                                     "dir":  "examples/灯光雨刮示例/upstream",
+                                     "files":  [
+                                                   "灯光_系统需求.xlsx",
+                                                   "雨刮_系统需求.xlsx"
+                                               ],
+                                     "prefixes":  [
+
+                                                  ],
+                                     "exclude":  {
+
+                                                 },
+                                     "cr_dir":  ""
+                                 },
+                    "baseline_dir":  "examples/灯光雨刮示例/baseline",
+                    "modules":  [
+                                    {
+                                        "name":  "灯光",
+                                        "prefix":  "SYQT_LAMP_",
+                                        "digits":  3,
+                                        "start":  1,
+                                        "baseline_file":  "灯光_系统合格性测试.xlsx",
+                                        "description":  "灯光系统需求的系统合格性测试用例"
+                                    },
+                                    {
+                                        "name":  "雨刮",
+                                        "prefix":  "SYQT_WIPE_",
+                                        "digits":  3,
+                                        "start":  1,
+                                        "baseline_file":  "雨刮_系统合格性测试.xlsx",
+                                        "description":  "雨刮系统需求的系统合格性测试用例"
+                                    }
+                                ],
+                    "field_values":  {
+                                         "测试方法":  [
+                                                      "需求测试",
+                                                      "边界值",
+                                                      "故障注入",
+                                                      "环境与耐久"
+                                                  ],
+                                         "测试环境":  [
+                                                      "实车",
+                                                      "HIL",
+                                                      "台架"
+                                                  ]
+                                     },
+                    "attributes":  [
+
+                                   ],
+                    "case":  "CR-DEMO-01"
+                },
+    "run":  "r01",
+    "previous":  "",
+    "mode":  "增量",
+    "cr_tables":  [
+                      {
+                          "name":  "01_SYS2_REQ\\CR_CR-DEMO-01_r02.xlsx",
+                          "kind":  "upstream",
+                          "changes":  7
+                      }
+                  ],
+    "upstream":  [
+                     {
+                         "file":  "灯光_系统需求.xlsx",
+                         "sha256":  "D9AC738EB9BE7F75981AFFA8E9A486924E0CC8C477DE46CF54A70D0BADBEFAA6",
+                         "count":  5
+                     },
+                     {
+                         "file":  "雨刮_系统需求.xlsx",
+                         "sha256":  "993026D36876CE1D14B40D0CF374F3040EEF1FBE16E102883490EBEB06DC46D9",
+                         "count":  6
+                     }
+                 ],
+    "up_items":  [
+                     {
+                         "id":  "SYS_REQ_EXTL_001",
+                         "file":  "灯光_系统需求.xlsx",
+                         "chapter":  "1.1",
+                         "title":  "近光灯点亮",
+                         "fields":  {
+                                        "需求内容":  "当灯光开关处于近光档且电源模式为 ON 时，系统应点亮左右近光灯。",
+                                        "验收准则":  "电源 ON，将灯光开关置于近光档，左右近光灯点亮。"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_EXTL_002",
+                         "file":  "灯光_系统需求.xlsx",
+                         "chapter":  "1.2",
+                         "title":  "近光灯开路诊断",
+                         "fields":  {
+                                        "需求内容":  "当近光灯驱动回路开路持续 200 ms 时，系统应判定近光灯开路故障，并请求仪表点亮灯光故障指示灯。",
+                                        "验收准则":  "分别注入持续时间短于和长于 200 ms 的近光灯开路：前者不判定故障，后者判定故障并请求点亮灯光故障指示灯。"
+                                    },
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "当近光灯驱动回路开路持续 100 ms 时，系统应判定近光灯开路故障，并请求仪表点亮灯光故障指示灯。\n验收准则：注入持续 100 ms 的近光灯开路：判定开路故障，并请求点亮灯光故障指示灯。",
+                                        "source":  "01_SYS2_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_INTL_001",
+                         "file":  "灯光_系统需求.xlsx",
+                         "chapter":  "2.1",
+                         "title":  "车门打开点亮顶灯",
+                         "fields":  {
+                                        "需求内容":  "当电源模式为 ON 或 OFF 且任一车门由关闭变为打开时，系统应点亮顶灯。",
+                                        "验收准则":  "分别在电源 ON 和 OFF 下打开任一车门，顶灯均点亮。"
+                                    },
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "当电源模式为 ON 且任一车门由关闭变为打开时，系统应点亮顶灯。\n验收准则：电源 ON 时打开任一车门，顶灯点亮。",
+                                        "source":  "01_SYS2_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_INTL_002",
+                         "file":  "灯光_系统需求.xlsx",
+                         "chapter":  "2.1",
+                         "title":  "关门顶灯渐暗熄灭",
+                         "fields":  {
+                                        "需求内容":  "当所有车门关闭时，系统应在 10 s 内将顶灯渐暗至熄灭。",
+                                        "验收准则":  "关闭所有车门，顶灯在 10 s 内渐暗至熄灭。"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_INTL_003",
+                         "file":  "灯光_系统需求.xlsx",
+                         "chapter":  "2.1",
+                         "title":  "OFF 模式顶灯自动熄灭",
+                         "fields":  {
+                                        "需求内容":  "当电源模式为 OFF 且顶灯因车门打开而点亮时，系统应在顶灯持续点亮 10 min 后自动熄灭顶灯。",
+                                        "验收准则":  "电源 OFF 下打开车门并保持打开，顶灯点亮 10 min 后熄灭。"
+                                    },
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "01_SYS2_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_WIPE_001",
+                         "file":  "雨刮_系统需求.xlsx",
+                         "chapter":  "1.1",
+                         "title":  "低速刮刷",
+                         "fields":  {
+                                        "需求内容":  "当雨刮开关处于低速档且电源模式为 ON 时，系统应以低速连续刮刷。",
+                                        "验收准则":  "电源 ON，将雨刮开关置于低速档，雨刮以低速连续刮刷。"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_WIPE_002",
+                         "file":  "雨刮_系统需求.xlsx",
+                         "chapter":  "1.1",
+                         "title":  "高速刮刷",
+                         "fields":  {
+                                        "需求内容":  "当雨刮开关处于高速档且电源模式为 ON 时，系统应以高速连续刮刷。",
+                                        "验收准则":  "电源 ON，将雨刮开关置于高速档，雨刮以高速连续刮刷。"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_WIPE_006",
+                         "file":  "雨刮_系统需求.xlsx",
+                         "chapter":  "1.1",
+                         "title":  "间歇刮刷",
+                         "fields":  {
+                                        "需求内容":  "当雨刮开关处于间歇档且电源模式为 ON 时，系统应按间歇旋钮档位执行间歇刮刷，间歇时间为：1 档 8 s、2 档 6 s、3 档 4 s、4 档 2 s。",
+                                        "验收准则":  "电源 ON、雨刮开关置间歇档，依次将间歇旋钮置 1–4 档，测得间歇时间分别为 8 s、6 s、4 s、2 s。"
+                                    },
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "01_SYS2_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_WIPE_003",
+                         "file":  "雨刮_系统需求.xlsx",
+                         "chapter":  "1.2",
+                         "title":  "洗涤喷水",
+                         "fields":  {
+                                        "需求内容":  "当洗涤开关被持续按下 0.5 s 以上且电源模式为 ON 时，系统应启动洗涤泵喷水。",
+                                        "验收准则":  "电源 ON 时，分别以短于和长于 0.5 s 的时长按下洗涤开关：前者洗涤泵不启动，后者洗涤泵启动。"
+                                    },
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "当洗涤开关被按下且电源模式为 ON 时，系统应启动洗涤泵喷水。\n验收准则：电源 ON，按下洗涤开关，洗涤泵启动喷水。",
+                                        "source":  "01_SYS2_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_WIPE_004",
+                         "file":  "雨刮_系统需求.xlsx",
+                         "chapter":  "1.2",
+                         "title":  "洗涤同步刮刷",
+                         "fields":  {
+                                        "需求内容":  "当洗涤泵因洗涤开关而启动时，系统应同时以低速连续刮刷，直至洗涤开关松开。",
+                                        "验收准则":  "电源 ON 时按下洗涤开关超过 0.5 s，洗涤泵启动期间雨刮以低速连续刮刷。"
+                                    },
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "01_SYS2_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SYS_REQ_WIPE_005",
+                         "file":  "雨刮_系统需求.xlsx",
+                         "chapter":  "1.2",
+                         "title":  "洗涤后刮",
+                         "fields":  {
+                                        "需求内容":  "当洗涤联动刮刷期间洗涤开关松开时，系统应继续以低速刮刷 3 次，然后使雨刮回到停止位。",
+                                        "验收准则":  "洗涤联动刮刷中松开洗涤开关，雨刮继续低速完成 3 次刮刷后回到停止位。"
+                                    },
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "01_SYS2_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     }
+                 ],
+    "context":  [
+
+                ],
+    "ctx_items":  [
+
+                  ],
+    "baselines":  [
+                      {
+                          "file":  "灯光_系统合格性测试.xlsx",
+                          "modules":  [
+                                          "灯光"
+                                      ],
+                          "sha256":  "409FAB7443168721DADC935C9FCE591802CAD875563916EBC8B1E374898E47FA",
+                          "chapters":  [
+                                           {
+                                               "chapter":  "1",
+                                               "title":  "外部灯光"
+                                           },
+                                           {
+                                               "chapter":  "1.1",
+                                               "title":  "近光灯"
+                                           },
+                                           {
+                                               "chapter":  "1.2",
+                                               "title":  "灯光故障诊断"
+                                           },
+                                           {
+                                               "chapter":  "2",
+                                               "title":  "内部照明"
+                                           },
+                                           {
+                                               "chapter":  "2.1",
+                                               "title":  "顶灯"
+                                           }
+                                       ]
+                      },
+                      {
+                          "file":  "雨刮_系统合格性测试.xlsx",
+                          "modules":  [
+                                          "雨刮"
+                                      ],
+                          "sha256":  "1DB0E930883C1DC4FE3922A7A8B90967BFAE14C43A0D598BB8D4A9FDD6676AE8",
+                          "chapters":  [
+                                           {
+                                               "chapter":  "1",
+                                               "title":  "雨刮与洗涤"
+                                           },
+                                           {
+                                               "chapter":  "1.1",
+                                               "title":  "雨刮档位控制"
+                                           },
+                                           {
+                                               "chapter":  "1.2",
+                                               "title":  "洗涤"
+                                           }
+                                       ]
+                      }
+                  ],
+    "baseline":  [
+                     {
+                         "id":  "SYQT_LAMP_001",
+                         "module":  "灯光",
+                         "file":  "灯光_系统合格性测试.xlsx",
+                         "chapter":  "1.1",
+                         "title":  "近光灯点亮",
+                         "fields":  {
+                                        "测试方法":  "需求测试",
+                                        "测试环境":  "实车",
+                                        "前置条件":  "电源 ON，灯光开关 Off",
+                                        "测试步骤":  "1. 灯光开关置近光档",
+                                        "预期结果":  "1. 左右近光灯点亮"
+                                    },
+                         "upstream":  [
+                                          "SYS_REQ_EXTL_001"
+                                      ],
+                         "row":  4
+                     },
+                     {
+                         "id":  "SYQT_LAMP_002",
+                         "module":  "灯光",
+                         "file":  "灯光_系统合格性测试.xlsx",
+                         "chapter":  "1.2",
+                         "title":  "近光灯开路诊断",
+                         "fields":  {
+                                        "测试方法":  "故障注入",
+                                        "测试环境":  "HIL",
+                                        "前置条件":  "电源 ON，灯光开关置近光档",
+                                        "测试步骤":  "1. 断开左近光灯负载并保持 150 ms 以上",
+                                        "预期结果":  "1. 判定近光灯开路故障，仪表灯光故障指示灯点亮"
+                                    },
+                         "upstream":  [
+                                          "SYS_REQ_EXTL_002"
+                                      ],
+                         "row":  6
+                     },
+                     {
+                         "id":  "SYQT_LAMP_003",
+                         "module":  "灯光",
+                         "file":  "灯光_系统合格性测试.xlsx",
+                         "chapter":  "2.1",
+                         "title":  "开门点亮顶灯",
+                         "fields":  {
+                                        "测试方法":  "需求测试",
+                                        "测试环境":  "实车",
+                                        "前置条件":  "电源 ON，所有车门关闭",
+                                        "测试步骤":  "1. 打开任一车门",
+                                        "预期结果":  "1. 顶灯点亮"
+                                    },
+                         "upstream":  [
+                                          "SYS_REQ_INTL_001"
+                                      ],
+                         "row":  9
+                     },
+                     {
+                         "id":  "SYQT_LAMP_004",
+                         "module":  "灯光",
+                         "file":  "灯光_系统合格性测试.xlsx",
+                         "chapter":  "2.1",
+                         "title":  "关门顶灯渐暗",
+                         "fields":  {
+                                        "测试方法":  "需求测试",
+                                        "测试环境":  "实车",
+                                        "前置条件":  "顶灯因车门打开而点亮",
+                                        "测试步骤":  "1. 关闭所有车门并计时",
+                                        "预期结果":  "1. 顶灯在 10 s 内渐暗至熄灭"
+                                    },
+                         "upstream":  [
+                                          "SYS_REQ_INTL_002"
+                                      ],
+                         "row":  10
+                     },
+                     {
+                         "id":  "SYQT_WIPE_001",
+                         "module":  "雨刮",
+                         "file":  "雨刮_系统合格性测试.xlsx",
+                         "chapter":  "1.1",
+                         "title":  "低速刮刷",
+                         "fields":  {
+                                        "测试方法":  "需求测试",
+                                        "测试环境":  "实车",
+                                        "前置条件":  "电源 ON，挡风玻璃湿润",
+                                        "测试步骤":  "1. 雨刮开关置低速档",
+                                        "预期结果":  "1. 雨刮以低速连续刮刷"
+                                    },
+                         "upstream":  [
+                                          "SYS_REQ_WIPE_001"
+                                      ],
+                         "row":  4
+                     },
+                     {
+                         "id":  "SYQT_WIPE_002",
+                         "module":  "雨刮",
+                         "file":  "雨刮_系统合格性测试.xlsx",
+                         "chapter":  "1.1",
+                         "title":  "高速刮刷",
+                         "fields":  {
+                                        "测试方法":  "需求测试",
+                                        "测试环境":  "实车",
+                                        "前置条件":  "电源 ON，挡风玻璃湿润",
+                                        "测试步骤":  "1. 雨刮开关置高速档",
+                                        "预期结果":  "1. 雨刮以高速连续刮刷"
+                                    },
+                         "upstream":  [
+                                          "SYS_REQ_WIPE_002"
+                                      ],
+                         "row":  5
+                     },
+                     {
+                         "id":  "SYQT_WIPE_003",
+                         "module":  "雨刮",
+                         "file":  "雨刮_系统合格性测试.xlsx",
+                         "chapter":  "1.2",
+                         "title":  "洗涤喷水",
+                         "fields":  {
+                                        "测试方法":  "需求测试",
+                                        "测试环境":  "实车",
+                                        "前置条件":  "电源 ON，洗涤液充足",
+                                        "测试步骤":  "1. 按下洗涤开关",
+                                        "预期结果":  "1. 洗涤泵喷水"
+                                    },
+                         "upstream":  [
+                                          "SYS_REQ_WIPE_003"
+                                      ],
+                         "row":  7
+                     }
+                 ],
+    "files":  [
+                  {
+                      "key":  "",
+                      "name":  "01_SYS2_REQ\\CR_CR-DEMO-01_r02.xlsx",
+                      "sha256":  "2ECE6878DBD531000E5372A34585ECE5BC0329170CA4327C695B72C3A225F7E1",
+                      "kind":  "SYS.2 CR 表"
+                  }
+              ],
+    "sources":  [
+
+                ],
+    "warnings":  [
+
+                 ],
+    "prompt_files":  [
+                         {
+                             "file":  "common/prompts/vstep.md",
+                             "sha256":  "8d58390c8f29d8043f04b11f2192b4f20504239e2722ee2b8c76cb9b789f21da"
+                         },
+                         {
+                             "file":  "prompts/common/sys5.md",
+                             "sha256":  "735b61e618aa0d0f5a228dd9abca2b061d885275e4c78944e5f676fa05d836d3"
+                         },
+                         {
+                             "file":  "（字段说明与回复格式）",
+                             "sha256":  "4249e877130ceb67c03d2d437833b290ba20c07e298f0f6bb62ed3e22a0e953a"
+                         },
+                         {
+                             "file":  "prompts/project/10-整车测试约定.md",
+                             "sha256":  "c5ed6b59b654d9c64553f4f427f32daa4c77ea42046dc91e81fc2699e50a53cb"
+                         }
+                     ],
+    "reserved":  [
+
+                 ],
+    "previous_register":  null,
+    "pr_answers":  [
+
+                   ],
+    "inputs_revised":  false
+}

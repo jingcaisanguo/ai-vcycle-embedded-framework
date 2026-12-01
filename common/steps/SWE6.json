@@ -1,0 +1,20 @@
+{
+  "code": "SWE6", "step": "SWE.6", "title": "软件合格性测试", "dir": "08_SWE6_VT", "script": "swe6.ps1", "skill": "swe6-qt", "version": "SWE6-v1",
+  "kind": "test", "item": "合格性测试用例", "sheet": "合格性测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "上游需求",
+  "type_field": "", "baseline_template": "合格性测试规范_模板.xlsx",
+  "fields": [
+    {"name": "测试方法", "values": ["需求测试", "边界值", "等价类", "故障注入", "时序测试"], "configurable": true, "required": true, "width": 10},
+    {"name": "测试环境", "values": ["HIL", "SIL", "台架"], "configurable": true, "required": true, "width": 8},
+    {"name": "前置条件", "width": 30, "hint": "执行前的状态与初始设置；没有时写空字符串"},
+    {"name": "测试步骤", "main": true, "required": true, "width": 52, "hint": "按编号写操作或激励及其取值、持续时间"},
+    {"name": "预期结果", "required": true, "lint": true, "width": 46, "hint": "与测试步骤编号对应、可观察可判定的结果（信号取值、时间及允差）"}
+  ],
+  "upstream": {"format": "SWE1", "name": "软件需求", "required": true},
+  "context": null,
+  "example": {
+    "key": "C-QT-WIPE-INT", "module": "雨刮管理", "title": "间歇刮刷间隔",
+    "fields": {"测试方法": "时序测试", "测试环境": "HIL", "前置条件": "PowerMode = ON，WiperParkSts = Parked", "测试步骤": "1. 置 WiperSwitchSts = Int、WiperIntKnobPos = 1，记录相邻两次 WiperMotorReq = Low 的间隔；2. 依次置 WiperIntKnobPos = 2、3、4 重复步骤 1", "预期结果": "1. 间隔为 8 s（允差按项目测试规范），每次回位后 WiperMotorReq = Off；2. 间隔依次为 6 s、4 s、2 s"},
+    "upstream": ["SW_REQ_WIPE_006"], "refs": ["SW_REQ_WIPE_006"],
+    "question_key": "Q-QT-TOL", "question": "间歇时间的测试允差取多少？", "question_refs": ["SW_REQ_WIPE_006"]
+  }
+}

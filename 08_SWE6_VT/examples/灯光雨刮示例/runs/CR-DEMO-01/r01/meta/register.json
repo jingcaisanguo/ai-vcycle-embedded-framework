@@ -1,0 +1,170 @@
+{
+    "case":  "CR-DEMO-01",
+    "run":  "r01",
+    "how":  "AI 回复由人工粘贴导入",
+    "mode":  "增量",
+    "changes":  [
+                    {
+                        "key":  "C-QT-LAMP-OPEN",
+                        "op":  "change",
+                        "module":  "灯光管理",
+                        "target":  "SWQT_LAMP_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "近光灯开路判定门限",
+                        "fields":  {
+                                       "测试方法":  "边界值",
+                                       "测试步骤":  "1. 置 LowBeamDiagSts = Open 并保持 190 ms 后恢复 Normal；2. 置 LowBeamDiagSts = Open 并保持 210 ms",
+                                       "预期结果":  "1. LowBeamOpenFault 保持未置位；2. LowBeamOpenFault 置位"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "SW_REQ_LAMP_002 的判定时间由 100 ms 改为 200 ms，验收准则改为在门限两侧分别检查。",
+                        "impact":  "SWQT_LAMP_003 的故障注入写的是保持至 LowBeamOpenFault 置位，不受判定时间变化影响。",
+                        "confidence":  "高",
+                        "attention":  "门限两侧取 190 ms／210 ms（LowBeamDiagSts 周期 10 ms），请确认 HIL 故障注入的时间分辨率。",
+                        "refs":  [
+                                     "SW_REQ_LAMP_002"
+                                 ]
+                    },
+                    {
+                        "key":  "C-QT-LAMP-DOOR",
+                        "op":  "change",
+                        "module":  "灯光管理",
+                        "target":  "SWQT_LAMP_004",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+                                       "前置条件":  "所有 DoorAjarSts = Closed，DomeLampReq = Off",
+                                       "测试步骤":  "1. 置 PowerMode = ON，将任一 DoorAjarSts 由 Closed 置为 Open；2. 将所有 DoorAjarSts 恢复为 Closed，等待 DomeLampReq = Off；3. 置 PowerMode = OFF，将任一 DoorAjarSts 由 Closed 置为 Open",
+                                       "预期结果":  "1. DomeLampReq = On；2. DomeLampReq = Off；3. DomeLampReq = On"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "SW_REQ_LAMP_004 的条件由 PowerMode 为 ON 扩展为 ON 或 OFF，需增加 PowerMode = OFF 下的检查。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SW_REQ_LAMP_004"
+                                 ]
+                    },
+                    {
+                        "key":  "C-QT-WASH-DEB",
+                        "op":  "change",
+                        "module":  "雨刮管理",
+                        "target":  "SWQT_WIPE_003",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "洗涤泵请求去抖",
+                        "fields":  {
+                                       "测试方法":  "边界值",
+                                       "测试步骤":  "1. 置 WashSwitchSts = Pressed 并保持 0.4 s 后置 Released；2. 置 WashSwitchSts = Pressed 并保持 0.6 s",
+                                       "预期结果":  "1. WashPumpReq 保持 Off；2. WashPumpReq = On"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "SW_REQ_WIPE_003 增加了持续按下 0.5 s 以上的条件，验收准则改为在门限两侧分别检查。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "门限两侧取 0.4 s／0.6 s，请确认与项目测试规范的取点要求一致。",
+                        "refs":  [
+                                     "SW_REQ_WIPE_003"
+                                 ]
+                    },
+                    {
+                        "key":  "C-QT-WASH-SYNC",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "1.2",
+                        "chapter_title":  "",
+                        "title":  "洗涤同步刮刷",
+                        "fields":  {
+                                       "测试方法":  "需求测试",
+                                       "测试环境":  "HIL",
+                                       "前置条件":  "PowerMode = ON，WiperSwitchSts = Off，WashSwitchSts = Released",
+                                       "测试步骤":  "1. 置 WashSwitchSts = Pressed 并保持 1 s",
+                                       "预期结果":  "1. WashPumpReq = On 期间 WiperMotorReq = Low"
+                                   },
+                        "upstream":  [
+                                         "SW_REQ_WIPE_004"
+                                     ],
+                        "attributes":  {
+                                           "自动化":  "是"
+                                       },
+                        "why":  "新增软件需求 SW_REQ_WIPE_004（洗涤同步刮刷）。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SW_REQ_WIPE_004"
+                                 ]
+                    },
+                    {
+                        "key":  "C-QT-WASH-AFTER",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "1.2",
+                        "chapter_title":  "",
+                        "title":  "洗涤后刮 3 次",
+                        "fields":  {
+                                       "测试方法":  "需求测试",
+                                       "测试环境":  "HIL",
+                                       "前置条件":  "PowerMode = ON，WiperSwitchSts = Off；WashSwitchSts = Pressed 已超过 0.5 s，洗涤同步刮刷进行中",
+                                       "测试步骤":  "1. 置 WashSwitchSts = Released；2. 模拟 WiperParkSts 依次 3 次由 NotParked 变为 Parked",
+                                       "预期结果":  "1. WiperMotorReq 保持 Low；2. 第 1、2 次回位后 WiperMotorReq 保持 Low，第 3 次回位后 WiperMotorReq = Off"
+                                   },
+                        "upstream":  [
+                                         "SW_REQ_WIPE_005"
+                                     ],
+                        "attributes":  {
+                                           "自动化":  "是"
+                                       },
+                        "why":  "新增软件需求 SW_REQ_WIPE_005（洗涤后刮 3 次）。",
+                        "impact":  "无",
+                        "confidence":  "中",
+                        "attention":  "WiperParkSts 由 HIL 停止位模拟器给出，请确认模拟的回位时序与实车一致。",
+                        "refs":  [
+                                     "SW_REQ_WIPE_005"
+                                 ]
+                    }
+                ],
+    "questions":  [
+                      {
+                          "key":  "Q-QT-TIME-TOL",
+                          "module":  "灯光管理、雨刮管理",
+                          "question":  "SW_REQ_LAMP_006 的 10 min 超时和 SW_REQ_WIPE_006 的 8／6／4／2 s 间歇时间，测试判定的时间允差取多少？",
+                          "options":  "A. 按项目测试规范统一取 ±1 %（不足 20 ms 时取 ±20 ms）；B. 按 10 ms 任务周期取 ±10 ms；C. 另行规定（仅供参考）",
+                          "impact":  "SW_REQ_LAMP_006、SW_REQ_WIPE_006 的时序用例（拟新增）暂缓：预期结果中的允差无法确定。",
+                          "refs":  [
+                                       "SW_REQ_LAMP_006",
+                                       "SW_REQ_WIPE_006"
+                                   ]
+                      }
+                  ],
+    "resolved":  [
+
+                 ],
+    "not_applicable":  [
+
+                       ],
+    "allocations":  [
+                        {
+                            "key":  "C-QT-WASH-SYNC",
+                            "id":  "SWQT_WIPE_004",
+                            "module":  "雨刮管理"
+                        },
+                        {
+                            "key":  "C-QT-WASH-AFTER",
+                            "id":  "SWQT_WIPE_005",
+                            "module":  "雨刮管理"
+                        }
+                    ],
+    "handoff":  "本轮修改 3 条、新增 2 条用例：SWQT_LAMP_002、SWQT_WIPE_003 改为门限两侧的边界值测试，SWQT_LAMP_004 增加 PowerMode = OFF 下的检查，新增洗涤同步刮刷和洗涤后刮用例。10 min 超时与间歇刮刷的用例待 Q-QT-TIME-TOL 答复允差后补充。建议重点核对边界值取点和停止位模拟。"
+}

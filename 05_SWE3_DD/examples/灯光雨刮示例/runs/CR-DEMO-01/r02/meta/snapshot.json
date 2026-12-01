@@ -1,0 +1,1134 @@
+{
+    "tool":  "SWE3-v1",
+    "step":  "SWE.3",
+    "project":  {
+                    "project":  "ZCU 车身域控（教学示例）",
+                    "variant":  "LAB-A",
+                    "baseline_version":  "DD-BL-1.0",
+                    "software":  "ZCU 中间层 BCM（灯光、雨刮）",
+                    "ai_environment":  "教学示例：公司批准的内部大模型服务",
+                    "upstream":  {
+                                     "dir":  "examples/灯光雨刮示例/upstream",
+                                     "files":  [
+                                                   "公共_软件架构.xlsx",
+                                                   "灯光管理_软件架构.xlsx",
+                                                   "雨刮管理_软件架构.xlsx"
+                                               ],
+                                     "prefixes":  [
+
+                                                  ],
+                                     "exclude":  {
+                                                     "所在层":  [
+                                                                 "BSW"
+                                                             ]
+                                                 },
+                                     "cr_dir":  ""
+                                 },
+                    "context":  {
+                                    "dir":  "examples/灯光雨刮示例/context",
+                                    "files":  [
+                                                  "灯光管理_软件需求.xlsx",
+                                                  "雨刮管理_软件需求.xlsx"
+                                              ],
+                                    "prefixes":  [
+
+                                                 ],
+                                    "cr_dir":  ""
+                                },
+                    "baseline_dir":  "examples/灯光雨刮示例/baseline",
+                    "modules":  [
+                                    {
+                                        "name":  "灯光管理",
+                                        "prefix":  "DD_LAMP_",
+                                        "digits":  3,
+                                        "start":  1,
+                                        "baseline_file":  "灯光管理_详细设计.xlsx",
+                                        "description":  "外灯控制、内灯控制组件的软件单元"
+                                    },
+                                    {
+                                        "name":  "雨刮管理",
+                                        "prefix":  "DD_WIPE_",
+                                        "digits":  3,
+                                        "start":  1,
+                                        "baseline_file":  "雨刮管理_详细设计.xlsx",
+                                        "description":  "雨刮控制、洗涤控制组件的软件单元"
+                                    }
+                                ],
+                    "field_values":  {
+
+                                     },
+                    "attributes":  [
+
+                                   ],
+                    "case":  "CR-DEMO-01"
+                },
+    "run":  "r02",
+    "previous":  "r01",
+    "mode":  "增量",
+    "cr_tables":  [
+                      {
+                          "name":  "03_SWE1_REQ\\CR_CR-DEMO-01_r02.xlsx",
+                          "kind":  "context",
+                          "changes":  7
+                      },
+                      {
+                          "name":  "04_SWE2_ARCH\\CR_CR-DEMO-01_r02.xlsx",
+                          "kind":  "upstream",
+                          "changes":  7
+                      }
+                  ],
+    "upstream":  [
+                     {
+                         "file":  "公共_软件架构.xlsx",
+                         "sha256":  "A54CA65E7945EE2E288186B4E1A207C44E67AB49F66A8BD6053C4C3FEC69657C",
+                         "count":  3
+                     },
+                     {
+                         "file":  "灯光管理_软件架构.xlsx",
+                         "sha256":  "44296BBA3683694C53DC383B57F78A0D5F00207B9AB00457CC1D01031EC0D5EA",
+                         "count":  7
+                     },
+                     {
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "sha256":  "92E852E78C0925530F374C56BBC229B408A6673BDBC80B3F2E404C9C5B1C2235",
+                         "count":  9
+                     }
+                 ],
+    "up_items":  [
+                     {
+                         "id":  "SWA_COM_001",
+                         "file":  "公共_软件架构.xlsx",
+                         "chapter":  "1",
+                         "title":  "IO 硬件抽象",
+                         "type":  "软件组件",
+                         "fields":  {
+                                        "类型":  "软件组件",
+                                        "所在层":  "BSW",
+                                        "描述":  "提供硬线输入状态和负载驱动诊断状态，执行灯光、雨刮、洗涤泵等负载的驱动请求；属 BSW，作为中间层接口的端点。",
+                                        "提供方":  "",
+                                        "使用方":  "",
+                                        "接口定义":  ""
+                                    },
+                         "upstream":  [
+
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_COM_002",
+                         "file":  "公共_软件架构.xlsx",
+                         "chapter":  "1",
+                         "title":  "通信服务",
+                         "type":  "软件组件",
+                         "fields":  {
+                                        "类型":  "软件组件",
+                                        "所在层":  "BSW",
+                                        "描述":  "收发车身 CAN 信号（如电源模式、灯光故障指示）；属 BSW，作为中间层接口的端点。",
+                                        "提供方":  "",
+                                        "使用方":  "",
+                                        "接口定义":  ""
+                                    },
+                         "upstream":  [
+
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_COM_003",
+                         "file":  "公共_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "电源模式",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "整车电源模式，供各中间层组件判断工作条件。",
+                                        "提供方":  "SWA_COM_002",
+                                        "使用方":  "SWA_LAMP_001、SWA_LAMP_002、SWA_WIPE_001、SWA_WIPE_002",
+                                        "接口定义":  "PowerMode：OFF／ACC／ON，周期 100 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_LAMP_001",
+                                          "SW_REQ_LAMP_004",
+                                          "SW_REQ_WIPE_001",
+                                          "SW_REQ_WIPE_002",
+                                          "SW_REQ_WIPE_003"
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_LAMP_001",
+                         "file":  "灯光管理_软件架构.xlsx",
+                         "chapter":  "1",
+                         "title":  "外灯控制",
+                         "type":  "软件组件",
+                         "fields":  {
+                                        "类型":  "软件组件",
+                                        "所在层":  "中间层",
+                                        "描述":  "根据灯光开关和电源模式输出近光灯请求；判定近光灯开路故障并输出灯光故障指示请求。10 ms 周期运行。",
+                                        "提供方":  "",
+                                        "使用方":  "",
+                                        "接口定义":  ""
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_LAMP_001",
+                                          "SW_REQ_LAMP_002",
+                                          "SW_REQ_LAMP_003"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "关联变化",
+                                        "via":  [
+                                                    "SW_REQ_LAMP_002"
+                                                ]
+                                    }
+                     },
+                     {
+                         "id":  "SWA_LAMP_002",
+                         "file":  "灯光管理_软件架构.xlsx",
+                         "chapter":  "1",
+                         "title":  "内灯控制",
+                         "type":  "软件组件",
+                         "fields":  {
+                                        "类型":  "软件组件",
+                                        "所在层":  "中间层",
+                                        "描述":  "根据车门状态和电源模式控制顶灯点亮、关门渐暗，以及电源 OFF 下的顶灯超时熄灭；电源 OFF 时（ZCU 保持唤醒期间）仍需运行。10 ms 周期运行。",
+                                        "提供方":  "",
+                                        "使用方":  "",
+                                        "接口定义":  ""
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_LAMP_004",
+                                          "SW_REQ_LAMP_005",
+                                          "SW_REQ_LAMP_006"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "类型：软件组件\n所在层：中间层\n描述：根据车门状态和电源模式控制顶灯点亮与关门渐暗。10 ms 周期运行。",
+                                        "source":  "04_SWE2_ARCH\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SWA_LAMP_003",
+                         "file":  "灯光管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "外灯输入",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "灯光开关档位与近光灯驱动诊断状态。",
+                                        "提供方":  "SWA_COM_001",
+                                        "使用方":  "SWA_LAMP_001",
+                                        "接口定义":  "LightSwitchSts：Off／Position／LowBeam；LowBeamDiagSts：Normal／Open／Short，10 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_LAMP_001",
+                                          "SW_REQ_LAMP_002"
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_LAMP_004",
+                         "file":  "灯光管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "近光灯请求",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "近光灯点亮请求，由 BSW 驱动负载。",
+                                        "提供方":  "SWA_LAMP_001",
+                                        "使用方":  "SWA_COM_001",
+                                        "接口定义":  "LowBeamReq：Off／On，10 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_LAMP_001"
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_LAMP_005",
+                         "file":  "灯光管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "灯光故障指示",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "灯光故障指示灯请求，经车身 CAN 发往仪表。",
+                                        "提供方":  "SWA_LAMP_001",
+                                        "使用方":  "SWA_COM_002",
+                                        "接口定义":  "LampFaultInd：Off／On，CAN 周期 100 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_LAMP_003"
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_LAMP_006",
+                         "file":  "灯光管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "车门状态",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "四门开闭状态。",
+                                        "提供方":  "SWA_COM_001",
+                                        "使用方":  "SWA_LAMP_002",
+                                        "接口定义":  "DoorAjarSts（每门一个）：Closed／Open，10 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_LAMP_004",
+                                          "SW_REQ_LAMP_005"
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_LAMP_007",
+                         "file":  "灯光管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "顶灯请求",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "顶灯点亮与亮度请求，由 BSW 以 PWM 驱动。",
+                                        "提供方":  "SWA_LAMP_002",
+                                        "使用方":  "SWA_COM_001",
+                                        "接口定义":  "DomeLampReq：Off／On；DomeLampDuty：0–100 %，10 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_LAMP_004",
+                                          "SW_REQ_LAMP_005"
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_WIPE_001",
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "chapter":  "1",
+                         "title":  "雨刮控制",
+                         "type":  "软件组件",
+                         "fields":  {
+                                        "类型":  "软件组件",
+                                        "所在层":  "中间层",
+                                        "描述":  "根据雨刮开关档位、间歇旋钮档位和电源模式输出雨刮电机请求，含间歇刮刷计时与回位判断。10 ms 周期运行。",
+                                        "提供方":  "",
+                                        "使用方":  "",
+                                        "接口定义":  ""
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_WIPE_001",
+                                          "SW_REQ_WIPE_002",
+                                          "SW_REQ_WIPE_006"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "类型：软件组件\n所在层：中间层\n描述：根据雨刮开关档位和电源模式输出雨刮电机请求。10 ms 周期运行。",
+                                        "source":  "04_SWE2_ARCH\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SWA_WIPE_002",
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "chapter":  "1",
+                         "title":  "洗涤控制",
+                         "type":  "软件组件",
+                         "fields":  {
+                                        "类型":  "软件组件",
+                                        "所在层":  "中间层",
+                                        "描述":  "根据洗涤开关（持续按下 0.5 s 后有效）和电源模式输出洗涤泵请求；洗涤期间的同步刮刷和松开后的 3 次后刮，通过 WashWipeReq 交由雨刮控制执行。10 ms 周期运行。",
+                                        "提供方":  "",
+                                        "使用方":  "",
+                                        "接口定义":  ""
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_WIPE_003",
+                                          "SW_REQ_WIPE_004",
+                                          "SW_REQ_WIPE_005"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "类型：软件组件\n所在层：中间层\n描述：根据洗涤开关和电源模式输出洗涤泵请求。10 ms 周期运行。",
+                                        "source":  "04_SWE2_ARCH\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SWA_WIPE_003",
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "雨刮开关输入",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "雨刮开关档位与间歇旋钮档位。",
+                                        "提供方":  "SWA_COM_001",
+                                        "使用方":  "SWA_WIPE_001",
+                                        "接口定义":  "WiperSwitchSts：Off／Int／Low／High；WiperIntKnobPos：1／2／3／4，10 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_WIPE_001",
+                                          "SW_REQ_WIPE_002",
+                                          "SW_REQ_WIPE_006"
+                                      ],
+                         "nontrace":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "类型：接口\n描述：雨刮开关档位。\n提供方：SWA_COM_001\n使用方：SWA_WIPE_001\n接口定义：WiperSwitchSts：Off／Int／Low／High，10 ms",
+                                        "source":  "04_SWE2_ARCH\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SWA_WIPE_004",
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "雨刮电机请求",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "雨刮电机速度请求，由 BSW 驱动继电器。",
+                                        "提供方":  "SWA_WIPE_001",
+                                        "使用方":  "SWA_COM_001",
+                                        "接口定义":  "WiperMotorReq：Off／Low／High，10 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_WIPE_001",
+                                          "SW_REQ_WIPE_002"
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_WIPE_005",
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "洗涤开关输入",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "洗涤开关状态。",
+                                        "提供方":  "SWA_COM_001",
+                                        "使用方":  "SWA_WIPE_002",
+                                        "接口定义":  "WashSwitchSts：Released／Pressed，10 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_WIPE_003"
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_WIPE_006",
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "洗涤泵请求",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "洗涤泵请求，由 BSW 驱动负载。",
+                                        "提供方":  "SWA_WIPE_002",
+                                        "使用方":  "SWA_COM_001",
+                                        "接口定义":  "WashPumpReq：Off／On，10 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_WIPE_003"
+                                      ],
+                         "nontrace":  true
+                     },
+                     {
+                         "id":  "SWA_WIPE_007",
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "停止位输入",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "雨刮停止位开关状态，用于间歇刮刷与洗涤后刮的回位计次。",
+                                        "提供方":  "SWA_COM_001",
+                                        "使用方":  "SWA_WIPE_001、SWA_WIPE_002",
+                                        "接口定义":  "WiperParkSts：Parked／NotParked，10 ms"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_WIPE_005",
+                                          "SW_REQ_WIPE_006"
+                                      ],
+                         "nontrace":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "04_SWE2_ARCH\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SWA_WIPE_008",
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "chapter":  "2",
+                         "title":  "洗涤刮刷请求",
+                         "type":  "接口",
+                         "fields":  {
+                                        "类型":  "接口",
+                                        "所在层":  "",
+                                        "描述":  "洗涤控制向雨刮控制请求洗涤同步刮刷与后刮。",
+                                        "提供方":  "SWA_WIPE_002",
+                                        "使用方":  "SWA_WIPE_001",
+                                        "接口定义":  "WashWipeReq：Off／On（组件间内部信号，10 ms）"
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_WIPE_004",
+                                          "SW_REQ_WIPE_005"
+                                      ],
+                         "nontrace":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "04_SWE2_ARCH\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "SWA_WIPE_009",
+                         "file":  "雨刮管理_软件架构.xlsx",
+                         "chapter":  "3",
+                         "title":  "雨刮电机请求仲裁",
+                         "type":  "动态行为",
+                         "fields":  {
+                                        "类型":  "动态行为",
+                                        "所在层":  "",
+                                        "描述":  "雨刮控制每 10 ms 综合雨刮开关档位、间歇计时和 WashWipeReq 的请求，WiperMotorReq 取其中速度最高者（High ＞ Low ＞ Off）；WashWipeReq 为 On 时至少输出 Low。",
+                                        "提供方":  "SWA_WIPE_001",
+                                        "使用方":  "",
+                                        "接口定义":  ""
+                                    },
+                         "upstream":  [
+                                          "SW_REQ_WIPE_001",
+                                          "SW_REQ_WIPE_002",
+                                          "SW_REQ_WIPE_004",
+                                          "SW_REQ_WIPE_006"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "04_SWE2_ARCH\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     }
+                 ],
+    "context":  [
+                    {
+                        "file":  "灯光管理_软件需求.xlsx",
+                        "sha256":  "3539A0F159314045BE7749BAD37E75A9629094CE9BB47FE43696C9E8DCD9DD47",
+                        "count":  6
+                    },
+                    {
+                        "file":  "雨刮管理_软件需求.xlsx",
+                        "sha256":  "1A3A064CBA1FEFF143D7764DA64533FA23A500848E605B6AB9E5001F285568C1",
+                        "count":  6
+                    }
+                ],
+    "ctx_items":  [
+                      {
+                          "id":  "SW_REQ_LAMP_001",
+                          "file":  "灯光管理_软件需求.xlsx",
+                          "chapter":  "1.1",
+                          "title":  "近光灯点亮请求",
+                          "fields":  {
+                                         "需求内容":  "当 LightSwitchSts 为 LowBeam 且 PowerMode 为 ON 时，中间层应发送 LowBeamReq = On。",
+                                         "验收准则":  "置 PowerMode = ON、LightSwitchSts = LowBeam，检查 LowBeamReq = On；任一条件不满足时检查 LowBeamReq = Off。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_EXTL_001"
+                                       ]
+                      },
+                      {
+                          "id":  "SW_REQ_LAMP_002",
+                          "file":  "灯光管理_软件需求.xlsx",
+                          "chapter":  "1.2",
+                          "title":  "近光灯开路故障判定",
+                          "fields":  {
+                                         "需求内容":  "当 LowBeamDiagSts 持续为 Open 达 200 ms 时，中间层应置位近光灯开路故障标志 LowBeamOpenFault。",
+                                         "验收准则":  "分别使 LowBeamDiagSts 持续为 Open 短于和长于 200 ms：前者 LowBeamOpenFault 不置位，后者置位。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_EXTL_002"
+                                       ],
+                          "change":  {
+                                         "op":  "变更",
+                                         "before":  "当 LowBeamDiagSts 持续为 Open 达 100 ms 时，中间层应置位近光灯开路故障标志 LowBeamOpenFault。\n验收准则：使 LowBeamDiagSts 持续为 Open 100 ms，检查 LowBeamOpenFault 置位。",
+                                         "source":  "03_SWE1_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                     }
+                      },
+                      {
+                          "id":  "SW_REQ_LAMP_003",
+                          "file":  "灯光管理_软件需求.xlsx",
+                          "chapter":  "1.2",
+                          "title":  "灯光故障指示请求",
+                          "fields":  {
+                                         "需求内容":  "当 LowBeamOpenFault 置位时，中间层应发送 LampFaultInd = On。",
+                                         "验收准则":  "置位 LowBeamOpenFault，检查 LampFaultInd = On。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_EXTL_002"
+                                       ]
+                      },
+                      {
+                          "id":  "SW_REQ_LAMP_004",
+                          "file":  "灯光管理_软件需求.xlsx",
+                          "chapter":  "2.1",
+                          "title":  "开门点亮顶灯",
+                          "fields":  {
+                                         "需求内容":  "当 PowerMode 为 ON 或 OFF 且任一 DoorAjarSts 由 Closed 变为 Open 时，中间层应发送 DomeLampReq = On。",
+                                         "验收准则":  "分别在 PowerMode = ON 和 PowerMode = OFF 下将任一 DoorAjarSts 由 Closed 置为 Open，检查 DomeLampReq 均为 On。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_INTL_001"
+                                       ],
+                          "change":  {
+                                         "op":  "变更",
+                                         "before":  "当 PowerMode 为 ON 且任一 DoorAjarSts 由 Closed 变为 Open 时，中间层应发送 DomeLampReq = On。\n验收准则：置 PowerMode = ON，将任一 DoorAjarSts 由 Closed 置为 Open，检查 DomeLampReq = On。",
+                                         "source":  "03_SWE1_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                     }
+                      },
+                      {
+                          "id":  "SW_REQ_LAMP_005",
+                          "file":  "灯光管理_软件需求.xlsx",
+                          "chapter":  "2.1",
+                          "title":  "关门顶灯渐暗",
+                          "fields":  {
+                                         "需求内容":  "当所有 DoorAjarSts 均为 Closed 时，中间层应在 10 s 内将 DomeLampDuty 线性降至 0 %，随后发送 DomeLampReq = Off。",
+                                         "验收准则":  "顶灯点亮时将所有 DoorAjarSts 置为 Closed，检查 DomeLampDuty 在 10 s 内线性降至 0 %，随后 DomeLampReq = Off。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_INTL_002"
+                                       ]
+                      },
+                      {
+                          "id":  "SW_REQ_LAMP_006",
+                          "file":  "灯光管理_软件需求.xlsx",
+                          "chapter":  "2.1",
+                          "title":  "OFF 模式顶灯超时熄灭",
+                          "fields":  {
+                                         "需求内容":  "当 PowerMode 为 OFF 且 DomeLampReq 因车门打开已持续为 On 达 10 min 时，中间层应发送 DomeLampReq = Off。",
+                                         "验收准则":  "PowerMode = OFF 下打开任一车门并保持打开，检查 DomeLampReq 持续为 On 10 min 后变为 Off。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_INTL_003"
+                                       ],
+                          "change":  {
+                                         "op":  "新增",
+                                         "before":  "",
+                                         "source":  "03_SWE1_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                     }
+                      },
+                      {
+                          "id":  "SW_REQ_WIPE_001",
+                          "file":  "雨刮管理_软件需求.xlsx",
+                          "chapter":  "1.1",
+                          "title":  "低速刮刷请求",
+                          "fields":  {
+                                         "需求内容":  "当 WiperSwitchSts 为 Low 且 PowerMode 为 ON 时，中间层应发送 WiperMotorReq = Low。",
+                                         "验收准则":  "置 PowerMode = ON、WiperSwitchSts = Low，检查 WiperMotorReq = Low。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_WIPE_001"
+                                       ]
+                      },
+                      {
+                          "id":  "SW_REQ_WIPE_002",
+                          "file":  "雨刮管理_软件需求.xlsx",
+                          "chapter":  "1.1",
+                          "title":  "高速刮刷请求",
+                          "fields":  {
+                                         "需求内容":  "当 WiperSwitchSts 为 High 且 PowerMode 为 ON 时，中间层应发送 WiperMotorReq = High。",
+                                         "验收准则":  "置 PowerMode = ON、WiperSwitchSts = High，检查 WiperMotorReq = High。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_WIPE_002"
+                                       ]
+                      },
+                      {
+                          "id":  "SW_REQ_WIPE_006",
+                          "file":  "雨刮管理_软件需求.xlsx",
+                          "chapter":  "1.1",
+                          "title":  "间歇刮刷请求",
+                          "fields":  {
+                                         "需求内容":  "当 WiperSwitchSts 为 Int 且 PowerMode 为 ON 时，中间层应自上次发送 WiperMotorReq = Low 起，按 WiperIntKnobPos 对应的间歇时间（1 档 8 s、2 档 6 s、3 档 4 s、4 档 2 s）再次发送 WiperMotorReq = Low，每次在 WiperParkSts 由 NotParked 变为 Parked 后发送 WiperMotorReq = Off。",
+                                         "验收准则":  "PowerMode = ON、WiperSwitchSts = Int，依次置 WiperIntKnobPos 为 1–4，测得相邻两次 WiperMotorReq = Low 的间隔分别为 8 s、6 s、4 s、2 s，每次刮刷回到停止位后 WiperMotorReq = Off。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_WIPE_006"
+                                       ],
+                          "change":  {
+                                         "op":  "新增",
+                                         "before":  "",
+                                         "source":  "03_SWE1_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                     }
+                      },
+                      {
+                          "id":  "SW_REQ_WIPE_003",
+                          "file":  "雨刮管理_软件需求.xlsx",
+                          "chapter":  "1.2",
+                          "title":  "洗涤泵请求",
+                          "fields":  {
+                                         "需求内容":  "当 WashSwitchSts 持续为 Pressed 达 0.5 s 以上且 PowerMode 为 ON 时，中间层应发送 WashPumpReq = On。",
+                                         "验收准则":  "PowerMode = ON 时，分别使 WashSwitchSts 为 Pressed 持续短于和长于 0.5 s：前者 WashPumpReq 保持 Off，后者变为 On。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_WIPE_003"
+                                       ],
+                          "change":  {
+                                         "op":  "变更",
+                                         "before":  "当 WashSwitchSts 为 Pressed 且 PowerMode 为 ON 时，中间层应发送 WashPumpReq = On。\n验收准则：置 PowerMode = ON、WashSwitchSts = Pressed，检查 WashPumpReq = On。",
+                                         "source":  "03_SWE1_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                     }
+                      },
+                      {
+                          "id":  "SW_REQ_WIPE_004",
+                          "file":  "雨刮管理_软件需求.xlsx",
+                          "chapter":  "1.2",
+                          "title":  "洗涤同步刮刷请求",
+                          "fields":  {
+                                         "需求内容":  "当中间层因洗涤开关发送 WashPumpReq = On 时，中间层应同时发送 WiperMotorReq = Low，直至 WashSwitchSts 变为 Released。",
+                                         "验收准则":  "PowerMode = ON 时使 WashSwitchSts 持续为 Pressed 超过 0.5 s，检查 WashPumpReq = On 期间 WiperMotorReq = Low，WashSwitchSts 变为 Released 时结束同步刮刷。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_WIPE_004"
+                                       ],
+                          "change":  {
+                                         "op":  "新增",
+                                         "before":  "",
+                                         "source":  "03_SWE1_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                     }
+                      },
+                      {
+                          "id":  "SW_REQ_WIPE_005",
+                          "file":  "雨刮管理_软件需求.xlsx",
+                          "chapter":  "1.2",
+                          "title":  "洗涤后刮请求",
+                          "fields":  {
+                                         "需求内容":  "当洗涤同步刮刷期间 WashSwitchSts 变为 Released 时，中间层应保持 WiperMotorReq = Low，直至 WiperParkSts 再出现 3 次由 NotParked 变为 Parked，然后发送 WiperMotorReq = Off。",
+                                         "验收准则":  "洗涤同步刮刷中使 WashSwitchSts 变为 Released，模拟 WiperParkSts 3 次由 NotParked 变为 Parked，检查此前 WiperMotorReq 保持 Low，第 3 次后变为 Off。"
+                                     },
+                          "upstream":  [
+                                           "SYS_REQ_WIPE_005"
+                                       ],
+                          "change":  {
+                                         "op":  "新增",
+                                         "before":  "",
+                                         "source":  "03_SWE1_REQ\\CR_CR-DEMO-01_r02.xlsx"
+                                     }
+                      }
+                  ],
+    "baselines":  [
+                      {
+                          "file":  "灯光管理_详细设计.xlsx",
+                          "modules":  [
+                                          "灯光管理"
+                                      ],
+                          "sha256":  "EBD3617AC89722F727C9D9BAA1982CFE65CEC2B38C132C0DBE30A097B50B55D1",
+                          "chapters":  [
+                                           {
+                                               "chapter":  "1",
+                                               "title":  "外灯控制（SWA_LAMP_001）"
+                                           },
+                                           {
+                                               "chapter":  "2",
+                                               "title":  "内灯控制（SWA_LAMP_002）"
+                                           }
+                                       ]
+                      },
+                      {
+                          "file":  "雨刮管理_详细设计.xlsx",
+                          "modules":  [
+                                          "雨刮管理"
+                                      ],
+                          "sha256":  "BE3EFC8F9117A7E91B041BEF1D841160987743AD7FAB212099F32B5045134100",
+                          "chapters":  [
+                                           {
+                                               "chapter":  "1",
+                                               "title":  "雨刮控制（SWA_WIPE_001）"
+                                           },
+                                           {
+                                               "chapter":  "2",
+                                               "title":  "洗涤控制（SWA_WIPE_002）"
+                                           }
+                                       ]
+                      }
+                  ],
+    "baseline":  [
+                     {
+                         "id":  "DD_LAMP_001",
+                         "module":  "灯光管理",
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "chapter":  "1",
+                         "title":  "近光灯请求",
+                         "fields":  {
+                                        "函数原型":  "void LampExt_LowBeamCtrl(void)",
+                                        "调用时机":  "10 ms 周期",
+                                        "输入":  "LightSwitchSts、PowerMode",
+                                        "输出":  "LowBeamReq",
+                                        "处理逻辑":  "1. 若 PowerMode 为 ON 且 LightSwitchSts 为 LowBeam，LowBeamReq = On；2. 否则 LowBeamReq = Off。",
+                                        "参数":  ""
+                                    },
+                         "upstream":  [
+                                          "SWA_LAMP_001"
+                                      ],
+                         "row":  3
+                     },
+                     {
+                         "id":  "DD_LAMP_002",
+                         "module":  "灯光管理",
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "chapter":  "1",
+                         "title":  "近光灯开路判定",
+                         "fields":  {
+                                        "函数原型":  "void LampExt_OpenDiag(void)",
+                                        "调用时机":  "10 ms 周期",
+                                        "输入":  "LowBeamDiagSts",
+                                        "输出":  "LowBeamOpenFault",
+                                        "处理逻辑":  "1. 若 LowBeamDiagSts 为 Open，开路计数器加 1（上限 LAMP_OPEN_DEB_CNT），否则清零；2. 开路计数器达到 LAMP_OPEN_DEB_CNT 时置位 LowBeamOpenFault。",
+                                        "参数":  "LAMP_OPEN_DEB_CNT = 10（100 ms／10 ms）"
+                                    },
+                         "upstream":  [
+                                          "SWA_LAMP_001"
+                                      ],
+                         "row":  4
+                     },
+                     {
+                         "id":  "DD_LAMP_003",
+                         "module":  "灯光管理",
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "chapter":  "1",
+                         "title":  "灯光故障指示",
+                         "fields":  {
+                                        "函数原型":  "void LampExt_FaultInd(void)",
+                                        "调用时机":  "10 ms 周期，在 LampExt_OpenDiag 之后调用",
+                                        "输入":  "LowBeamOpenFault",
+                                        "输出":  "LampFaultInd",
+                                        "处理逻辑":  "1. 若 LowBeamOpenFault 置位，LampFaultInd = On；2. 否则 LampFaultInd = Off。",
+                                        "参数":  ""
+                                    },
+                         "upstream":  [
+                                          "SWA_LAMP_001"
+                                      ],
+                         "row":  5
+                     },
+                     {
+                         "id":  "DD_LAMP_004",
+                         "module":  "灯光管理",
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "chapter":  "2",
+                         "title":  "顶灯控制",
+                         "fields":  {
+                                        "函数原型":  "void LampInt_DomeCtrl(void)",
+                                        "调用时机":  "10 ms 周期",
+                                        "输入":  "PowerMode、DoorAjarSts（四门）",
+                                        "输出":  "DomeLampReq、DomeLampDuty",
+                                        "处理逻辑":  "1. 若 PowerMode 为 ON 且任一 DoorAjarSts 由 Closed 变为 Open，DomeLampReq = On，DomeLampDuty = 100 %；2. 若所有 DoorAjarSts 均为 Closed 且 DomeLampDuty 大于 0 %，每次调用 DomeLampDuty 减少 DOME_FADE_STEP（不低于 0 %）；3. DomeLampDuty 降至 0 % 时 DomeLampReq = Off。",
+                                        "参数":  "DOME_FADE_STEP = 0.1 %（10 s 内由 100 % 降至 0 %）"
+                                    },
+                         "upstream":  [
+                                          "SWA_LAMP_002"
+                                      ],
+                         "row":  7
+                     },
+                     {
+                         "id":  "DD_WIPE_001",
+                         "module":  "雨刮管理",
+                         "file":  "雨刮管理_详细设计.xlsx",
+                         "chapter":  "1",
+                         "title":  "雨刮档位控制",
+                         "fields":  {
+                                        "函数原型":  "void Wiper_SpeedCtrl(void)",
+                                        "调用时机":  "10 ms 周期",
+                                        "输入":  "WiperSwitchSts、PowerMode",
+                                        "输出":  "WiperMotorReq",
+                                        "处理逻辑":  "1. 若 PowerMode 为 ON：WiperSwitchSts 为 Low 时 WiperMotorReq = Low，为 High 时 WiperMotorReq = High，其他为 Off；2. 若 PowerMode 不为 ON，WiperMotorReq = Off。",
+                                        "参数":  ""
+                                    },
+                         "upstream":  [
+                                          "SWA_WIPE_001"
+                                      ],
+                         "row":  3
+                     },
+                     {
+                         "id":  "DD_WIPE_002",
+                         "module":  "雨刮管理",
+                         "file":  "雨刮管理_详细设计.xlsx",
+                         "chapter":  "2",
+                         "title":  "洗涤泵控制",
+                         "fields":  {
+                                        "函数原型":  "void Wash_PumpCtrl(void)",
+                                        "调用时机":  "10 ms 周期",
+                                        "输入":  "WashSwitchSts、PowerMode",
+                                        "输出":  "WashPumpReq",
+                                        "处理逻辑":  "1. 若 PowerMode 为 ON 且 WashSwitchSts 为 Pressed，WashPumpReq = On；2. 否则 WashPumpReq = Off。",
+                                        "参数":  ""
+                                    },
+                         "upstream":  [
+                                          "SWA_WIPE_002"
+                                      ],
+                         "row":  5
+                     }
+                 ],
+    "files":  [
+                  {
+                      "key":  "",
+                      "name":  "03_SWE1_REQ\\CR_CR-DEMO-01_r02.xlsx",
+                      "sha256":  "13A5691853E6B5522C424349F9F15C9190E11824525895B5424E90C160A0D58D",
+                      "kind":  "SWE.1 CR 表"
+                  },
+                  {
+                      "key":  "",
+                      "name":  "04_SWE2_ARCH\\CR_CR-DEMO-01_r02.xlsx",
+                      "sha256":  "F6B38C3A5BCA4CB937642782CEDBA987BF139609848FA341E9E7A9CC01A07B7F",
+                      "kind":  "SWE.2 CR 表"
+                  }
+              ],
+    "sources":  [
+
+                ],
+    "warnings":  [
+
+                 ],
+    "prompt_files":  [
+                         {
+                             "file":  "common/prompts/vstep.md",
+                             "sha256":  "8d58390c8f29d8043f04b11f2192b4f20504239e2722ee2b8c76cb9b789f21da"
+                         },
+                         {
+                             "file":  "prompts/common/swe3.md",
+                             "sha256":  "3e46e1fb6da52024dcce707d5ce932978717084e9d75c99cccd47f0fb073c3ff"
+                         },
+                         {
+                             "file":  "（字段说明与回复格式）",
+                             "sha256":  "b4e315278eaff3583b7110811355a2f573f44fe049e3008e0482c1f91632c8fa"
+                         },
+                         {
+                             "file":  "prompts/project/10-编码约定.md",
+                             "sha256":  "f6b1a3d9186178a0c33ee8937ebc82a1de2dc310c2d1029dcd3033cc895e81d3"
+                         }
+                     ],
+    "reserved":  [
+
+                 ],
+    "previous_register":  {
+                              "case":  "CR-DEMO-01",
+                              "run":  "r01",
+                              "how":  "AI 回复由人工粘贴导入",
+                              "mode":  "增量",
+                              "changes":  [
+                                              {
+                                                  "key":  "C-DD-LAMP-OPEN",
+                                                  "op":  "change",
+                                                  "module":  "灯光管理",
+                                                  "target":  "DD_LAMP_002",
+                                                  "chapter":  "",
+                                                  "chapter_title":  "",
+                                                  "title":  "",
+                                                  "fields":  {
+                                                                 "参数":  "LAMP_OPEN_DEB_CNT = 20（200 ms／10 ms）"
+                                                             },
+                                                  "attributes":  {
+
+                                                                 },
+                                                  "why":  "SW_REQ_LAMP_002 的开路判定时间由 100 ms 改为 200 ms；外灯控制组件的架构未变（关联变化）。",
+                                                  "impact":  "单元测试中开路判定的边界用例需调整。",
+                                                  "confidence":  "高",
+                                                  "attention":  "",
+                                                  "refs":  [
+                                                               "SWA_LAMP_001",
+                                                               "SW_REQ_LAMP_002"
+                                                           ]
+                                              },
+                                              {
+                                                  "key":  "C-DD-DOME-OFF",
+                                                  "op":  "change",
+                                                  "module":  "灯光管理",
+                                                  "target":  "DD_LAMP_004",
+                                                  "chapter":  "",
+                                                  "chapter_title":  "",
+                                                  "title":  "",
+                                                  "fields":  {
+                                                                 "处理逻辑":  "1. 若 PowerMode 为 ON 或 OFF 且任一 DoorAjarSts 由 Closed 变为 Open，DomeLampReq = On，DomeLampDuty = 100 %；2. 若所有 DoorAjarSts 均为 Closed 且 DomeLampDuty 大于 0 %，每次调用 DomeLampDuty 减少 DOME_FADE_STEP（不低于 0 %）；3. DomeLampDuty 降至 0 % 时 DomeLampReq = Off。"
+                                                             },
+                                                  "attributes":  {
+
+                                                                 },
+                                                  "why":  "SW_REQ_LAMP_004 的点亮条件由 PowerMode 为 ON 扩展为 ON 或 OFF。",
+                                                  "impact":  "无",
+                                                  "confidence":  "高",
+                                                  "attention":  "",
+                                                  "refs":  [
+                                                               "SWA_LAMP_002",
+                                                               "SW_REQ_LAMP_004"
+                                                           ]
+                                              },
+                                              {
+                                                  "key":  "C-DD-DOME-TIMEOUT",
+                                                  "op":  "add",
+                                                  "module":  "灯光管理",
+                                                  "target":  "",
+                                                  "chapter":  "2",
+                                                  "chapter_title":  "",
+                                                  "title":  "OFF 模式顶灯超时",
+                                                  "fields":  {
+                                                                 "函数原型":  "void LampInt_DomeTimeout(void)",
+                                                                 "调用时机":  "10 ms 周期，在 LampInt_DomeCtrl 之后调用",
+                                                                 "输入":  "PowerMode、DomeLampReq",
+                                                                 "输出":  "DomeLampReq",
+                                                                 "处理逻辑":  "1. 若 PowerMode 为 OFF 且 DomeLampReq 为 On，超时计数器加 1，否则清零；2. 超时计数器达到 DOME_OFF_TIMEOUT_CNT 时 DomeLampReq = Off，计数器清零。",
+                                                                 "参数":  "DOME_OFF_TIMEOUT_CNT = 60000（10 min／10 ms）"
+                                                             },
+                                                  "upstream":  [
+                                                                   "SWA_LAMP_002"
+                                                               ],
+                                                  "attributes":  {
+
+                                                                 },
+                                                  "why":  "新增软件需求 SW_REQ_LAMP_006（OFF 模式顶灯超时熄灭），内灯控制组件增加该职责。",
+                                                  "impact":  "单元测试需增加超时计数边界用例。",
+                                                  "confidence":  "中",
+                                                  "attention":  "DomeLampReq 由 LampInt_DomeCtrl 与本单元先后写出；超时熄灭时 DomeLampDuty 是否同时清零，SW_REQ_LAMP_006 未规定，请确认。",
+                                                  "refs":  [
+                                                               "SWA_LAMP_002",
+                                                               "SW_REQ_LAMP_006"
+                                                           ]
+                                              },
+                                              {
+                                                  "key":  "C-DD-WIPE-ARB",
+                                                  "op":  "change",
+                                                  "module":  "雨刮管理",
+                                                  "target":  "DD_WIPE_001",
+                                                  "chapter":  "",
+                                                  "chapter_title":  "",
+                                                  "title":  "雨刮请求仲裁",
+                                                  "fields":  {
+                                                                 "调用时机":  "10 ms 周期，在雨刮控制的其他单元之后调用",
+                                                                 "输入":  "WiperSwitchSts、PowerMode、WiperIntReq、WashWipeReq",
+                                                                 "处理逻辑":  "1. 若 PowerMode 不为 ON，WiperMotorReq = Off；2. 否则分别得到开关请求（WiperSwitchSts 为 Low、High 时对应 Low、High，其他为 Off）、间歇请求 WiperIntReq 和洗涤请求（WashWipeReq 为 On 时为 Low，否则为 Off）；3. WiperMotorReq 取三者中速度最高者（High ＞ Low ＞ Off）。"
+                                                             },
+                                                  "upstream":  [
+                                                                   "SWA_WIPE_001",
+                                                                   "SWA_WIPE_009"
+                                                               ],
+                                                  "attributes":  {
+
+                                                                 },
+                                                  "why":  "软件架构新增动态行为「雨刮电机请求仲裁」，雨刮控制统一输出 WiperMotorReq。",
+                                                  "impact":  "WiperIntReq 由间歇计时单元写出（待 Q-DD-INT-KNOB 答复后新增）。",
+                                                  "confidence":  "高",
+                                                  "attention":  "WiperIntReq 为雨刮控制组件内的中间变量，请确认命名。",
+                                                  "refs":  [
+                                                               "SWA_WIPE_001",
+                                                               "SWA_WIPE_009",
+                                                               "SW_REQ_WIPE_004"
+                                                           ]
+                                              },
+                                              {
+                                                  "key":  "C-DD-WASH-DEB",
+                                                  "op":  "change",
+                                                  "module":  "雨刮管理",
+                                                  "target":  "DD_WIPE_002",
+                                                  "chapter":  "",
+                                                  "chapter_title":  "",
+                                                  "title":  "",
+                                                  "fields":  {
+                                                                 "处理逻辑":  "1. 若 PowerMode 为 ON 且 WashSwitchSts 为 Pressed，按压计数器加 1（上限 WASH_DEB_CNT），否则清零；2. 按压计数器达到 WASH_DEB_CNT 时 WashPumpReq = On，否则 WashPumpReq = Off。",
+                                                                 "参数":  "WASH_DEB_CNT = 50（0.5 s／10 ms）"
+                                                             },
+                                                  "attributes":  {
+
+                                                                 },
+                                                  "why":  "SW_REQ_WIPE_003 增加持续按下 0.5 s 的条件。",
+                                                  "impact":  "单元测试需增加去抖边界用例。",
+                                                  "confidence":  "高",
+                                                  "attention":  "",
+                                                  "refs":  [
+                                                               "SWA_WIPE_002",
+                                                               "SW_REQ_WIPE_003"
+                                                           ]
+                                              },
+                                              {
+                                                  "key":  "C-DD-WASH-WIPE",
+                                                  "op":  "add",
+                                                  "module":  "雨刮管理",
+                                                  "target":  "",
+                                                  "chapter":  "2",
+                                                  "chapter_title":  "",
+                                                  "title":  "洗涤刮刷请求",
+                                                  "fields":  {
+                                                                 "函数原型":  "void Wash_WipeCtrl(void)",
+                                                                 "调用时机":  "10 ms 周期，在 Wash_PumpCtrl 之后调用",
+                                                                 "输入":  "WashPumpReq、WashSwitchSts、WiperParkSts",
+                                                                 "输出":  "WashWipeReq",
+                                                                 "处理逻辑":  "1. WashPumpReq 为 On 时 WashWipeReq = On，后刮计数清零；2. WashSwitchSts 由 Pressed 变为 Released 时进入后刮：保持 WashWipeReq = On，WiperParkSts 每由 NotParked 变为 Parked 一次，后刮计数加 1；3. 后刮计数达到 WASH_AFTER_WIPE_CNT 时 WashWipeReq = Off。",
+                                                                 "参数":  "WASH_AFTER_WIPE_CNT = 3"
+                                                             },
+                                                  "upstream":  [
+                                                                   "SWA_WIPE_002"
+                                                               ],
+                                                  "attributes":  {
+
+                                                                 },
+                                                  "why":  "新增软件需求 SW_REQ_WIPE_004、SW_REQ_WIPE_005；软件架构规定洗涤控制通过 WashWipeReq 请求刮刷。",
+                                                  "impact":  "无",
+                                                  "confidence":  "中",
+                                                  "attention":  "后刮期间再次按下洗涤开关时按步骤 1 重新开始，请确认。",
+                                                  "refs":  [
+                                                               "SWA_WIPE_002",
+                                                               "SW_REQ_WIPE_004",
+                                                               "SW_REQ_WIPE_005"
+                                                           ]
+                                              }
+                                          ],
+                              "questions":  [
+                                                {
+                                                    "key":  "Q-DD-INT-KNOB",
+                                                    "module":  "雨刮管理",
+                                                    "question":  "间歇等待途中 WiperIntKnobPos 变化时，新的间歇时间从何时起算？",
+                                                    "options":  "A. 立即按新档位判断，计时起点仍为上次发送 Low 的时刻；B. 当前间歇结束后才按新档位（仅供参考）",
+                                                    "impact":  "雨刮控制的间歇计时单元（拟新增）暂缓；SW_REQ_WIPE_006 未规定档位中途变化的处理。",
+                                                    "refs":  [
+                                                                 "SWA_WIPE_001",
+                                                                 "SW_REQ_WIPE_006"
+                                                             ]
+                                                }
+                                            ],
+                              "resolved":  [
+
+                                           ],
+                              "not_applicable":  [
+
+                                                 ],
+                              "allocations":  [
+                                                  {
+                                                      "key":  "C-DD-DOME-TIMEOUT",
+                                                      "id":  "DD_LAMP_005",
+                                                      "module":  "灯光管理"
+                                                  },
+                                                  {
+                                                      "key":  "C-DD-WASH-WIPE",
+                                                      "id":  "DD_WIPE_003",
+                                                      "module":  "雨刮管理"
+                                                  }
+                                              ],
+                              "handoff":  "本轮修改 4 个单元、新增 2 个单元：开路判定计数改为 20，顶灯点亮扩展到 OFF 并新增 OFF 超时单元，雨刮档位控制改为三路请求仲裁，洗涤泵增加 0.5 s 去抖并新增洗涤刮刷请求单元。间歇计时单元待 Q-DD-INT-KNOB 答复。建议重点核对单元调用顺序。"
+                          },
+    "pr_answers":  [
+                       {
+                           "key":  "Q-DD-INT-KNOB",
+                           "answer":  "选 A：立即按新档位的间歇时间判断，计时起点仍为上次发送 WiperMotorReq = Low 的时刻。",
+                           "author":  "李工（软件架构）",
+                           "revised_input":  ""
+                       }
+                   ],
+    "inputs_revised":  false
+}

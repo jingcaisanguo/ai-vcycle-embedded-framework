@@ -1,0 +1,45 @@
+{
+  "project": "",
+  "variant": "",
+  "baseline_version": "",
+  "software": "",
+  "ai_environment": "",
+  "ai": {
+    "mode": "manual",
+    "url": "",
+    "model": "",
+    "api_key_env": "SWE5_AI_KEY",
+    "auth_header": "Authorization",
+    "auth_prefix": "Bearer ",
+    "proxy": "system",
+    "temperature": 0,
+    "json_mode": false,
+    "timeout_sec": 600,
+    "max_repair": 2,
+    "split": "auto",
+    "split_threshold_chars": 80000
+  },
+  "upstream": {
+    "dir": "",
+    "files": ["公共_软件架构.xlsx", "灯光管理_软件架构.xlsx", "雨刮管理_软件架构.xlsx"],
+    "prefixes": [],
+    "exclude": {},
+    "cr_dir": "../04_SWE2_ARCH/runs"
+  },
+  "context": {
+    "dir": "",
+    "files": ["灯光管理_软件需求.xlsx", "雨刮管理_软件需求.xlsx"],
+    "prefixes": [],
+    "cr_dir": "../03_SWE1_REQ/runs"
+  },
+  "baseline_dir": "",
+  "modules": [
+    {"name": "灯光管理", "prefix": "IT_LAMP_", "digits": 3, "start": 1, "baseline_file": "灯光管理_集成测试.xlsx", "description": "灯光相关接口与动态行为的集成测试用例"},
+    {"name": "雨刮管理", "prefix": "IT_WIPE_", "digits": 3, "start": 1, "baseline_file": "雨刮管理_集成测试.xlsx", "description": "雨刮相关接口与动态行为的集成测试用例"}
+  ],
+  "field_values": {
+    "测试方法": ["接口测试", "时序测试", "故障注入", "资源测试"],
+    "测试环境": ["SIL", "HIL", "台架"]
+  },
+  "attributes": []
+}

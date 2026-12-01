@@ -1,0 +1,34 @@
+{
+  "project": "",
+  "variant": "",
+  "baseline_version": "",
+  "software": "",
+  "ai_environment": "",
+  "ai": {
+    "mode": "manual",
+    "url": "",
+    "model": "",
+    "api_key_env": "SWE1_AI_KEY",
+    "auth_header": "Authorization",
+    "auth_prefix": "Bearer ",
+    "proxy": "system",
+    "temperature": 0,
+    "json_mode": false,
+    "timeout_sec": 600,
+    "max_repair": 2,
+    "split": "auto",
+    "split_threshold_chars": 80000
+  },
+  "upstream": {
+    "dir": "",
+    "files": ["灯光_系统需求.xlsx", "雨刮_系统需求.xlsx"],
+    "prefixes": [],
+    "cr_dir": "../01_SYS2_REQ/runs"
+  },
+  "baseline_dir": "",
+  "modules": [
+    {"name": "灯光管理", "prefix": "SW_REQ_LAMP_", "digits": 3, "start": 1, "baseline_file": "灯光管理_软件需求.xlsx", "description": "中间层外灯、内灯控制：输入信号判断、灯光请求输出、故障判定与上报"},
+    {"name": "雨刮管理", "prefix": "SW_REQ_WIPE_", "digits": 3, "start": 1, "baseline_file": "雨刮管理_软件需求.xlsx", "description": "中间层雨刮与洗涤控制：开关档位识别、刮刷与洗涤请求输出"}
+  ],
+  "attributes": []
+}

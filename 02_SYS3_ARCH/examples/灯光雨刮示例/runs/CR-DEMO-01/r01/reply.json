@@ -1,0 +1,244 @@
+{
+    "changes":  [
+                    {
+                        "key":  "C-COM-BCM-ALLOC",
+                        "op":  "change",
+                        "module":  "公共",
+                        "target":  "SYS_ARC_COM_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_EXTL_001",
+                                         "SYS_REQ_EXTL_002",
+                                         "SYS_REQ_INTL_001",
+                                         "SYS_REQ_INTL_002",
+                                         "SYS_REQ_INTL_003",
+                                         "SYS_REQ_WIPE_001",
+                                         "SYS_REQ_WIPE_002",
+                                         "SYS_REQ_WIPE_003",
+                                         "SYS_REQ_WIPE_004",
+                                         "SYS_REQ_WIPE_005",
+                                         "SYS_REQ_WIPE_006"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增系统需求的控制逻辑（顶灯超时熄灭、洗涤联动刮刷与后刮、间歇刮刷）分配给中间层软件。",
+                        "impact":  "SWE.1 需为这些系统需求补充软件需求。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_INTL_003",
+                                     "SYS_REQ_WIPE_004",
+                                     "SYS_REQ_WIPE_005",
+                                     "SYS_REQ_WIPE_006"
+                                 ]
+                    },
+                    {
+                        "key":  "C-LAMP-DOOR-WAKE",
+                        "op":  "change",
+                        "module":  "灯光",
+                        "target":  "SYS_ARC_LAMP_007",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+                                       "接口定义":  "硬线：每门一路门控开关（关闭／打开）；电源 OFF 时车门打开可唤醒 ZCU"
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_INTL_001",
+                                         "SYS_REQ_INTL_002",
+                                         "SYS_REQ_INTL_003"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_INTL_001 扩展到电源 OFF，需在 OFF 下检测车门打开；SYS_REQ_INTL_003 在 OFF 下以车门打开为计时起点。",
+                        "impact":  "ZCU 硬件需支持门控开关唤醒；中间层软件在唤醒后执行顶灯控制。",
+                        "confidence":  "中",
+                        "attention":  "请确认 ZCU 硬件支持门控开关唤醒，并满足电源 OFF 下的静态电流要求。",
+                        "refs":  [
+                                     "SYS_REQ_INTL_001",
+                                     "SYS_REQ_INTL_003"
+                                 ]
+                    },
+                    {
+                        "key":  "C-LAMP-DOME-ALLOC",
+                        "op":  "change",
+                        "module":  "灯光",
+                        "target":  "SYS_ARC_LAMP_004",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_INTL_001",
+                                         "SYS_REQ_INTL_002",
+                                         "SYS_REQ_INTL_003"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_INTL_003（OFF 模式顶灯自动熄灭）的执行对象为顶灯。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_INTL_003"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-KNOB",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1",
+                        "chapter_title":  "",
+                        "title":  "间歇旋钮",
+                        "fields":  {
+                                       "类型":  "系统元素",
+                                       "元素类别":  "传感器",
+                                       "描述":  "组合开关上的间歇时间旋钮，1–4 档。"
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_WIPE_006"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_WIPE_006 按间歇旋钮档位确定间歇时间。",
+                        "impact":  "需新增间歇旋钮到 ZCU 的接口（介质待 Q-WIPE-KNOB-IF 确认）。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_006"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-PARK-IF",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "2",
+                        "chapter_title":  "",
+                        "title":  "停止位反馈",
+                        "fields":  {
+                                       "类型":  "接口",
+                                       "描述":  "雨刮电机停止位开关状态，用于刮刷计次和回位判断。",
+                                       "提供方":  "SYS_ARC_WIPE_003",
+                                       "使用方":  "SYS_ARC_COM_001",
+                                       "接口定义":  "硬线：停止位开关（停止位／非停止位）"
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_WIPE_005",
+                                         "SYS_REQ_WIPE_006"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_WIPE_005 的后刮 3 次、SYS_REQ_WIPE_006 的间歇刮刷都需要以停止位判断一次刮刷完成。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_005",
+                                     "SYS_REQ_WIPE_006"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-MOTOR-ALLOC",
+                        "op":  "change",
+                        "module":  "雨刮",
+                        "target":  "SYS_ARC_WIPE_007",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_WIPE_001",
+                                         "SYS_REQ_WIPE_002",
+                                         "SYS_REQ_WIPE_004",
+                                         "SYS_REQ_WIPE_005",
+                                         "SYS_REQ_WIPE_006"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "洗涤联动刮刷、后刮和间歇刮刷均通过雨刮电机驱动接口以低速驱动雨刮电机。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_004",
+                                     "SYS_REQ_WIPE_005",
+                                     "SYS_REQ_WIPE_006"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-WASH-SEQ",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "3",
+                        "chapter_title":  "动态行为",
+                        "title":  "洗涤联动刮刷时序",
+                        "fields":  {
+                                       "类型":  "动态行为",
+                                       "描述":  "洗涤开关持续按下 0.5 s 后：洗涤泵启动，雨刮以低速连续刮刷；洗涤开关松开后洗涤泵停止，雨刮继续以低速刮刷 3 次（以停止位开关计次）后回到停止位。",
+                                       "提供方":  "SYS_ARC_COM_002"
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_WIPE_003",
+                                         "SYS_REQ_WIPE_004",
+                                         "SYS_REQ_WIPE_005"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_WIPE_003 增加 0.5 s 按压条件，新增 SYS_REQ_WIPE_004、SYS_REQ_WIPE_005，三者构成跨洗涤开关、洗涤泵、雨刮电机的时序。",
+                        "impact":  "SYS.4 需增加洗涤联动时序的集成测试。",
+                        "confidence":  "中",
+                        "attention":  "后刮 3 次期间再次按下洗涤开关的处理，系统需求未规定，请确认是否需要在 SYS.2 补充。",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_003",
+                                     "SYS_REQ_WIPE_004",
+                                     "SYS_REQ_WIPE_005"
+                                 ]
+                    }
+                ],
+    "questions":  [
+                      {
+                          "key":  "Q-WIPE-KNOB-IF",
+                          "module":  "雨刮",
+                          "question":  "间歇旋钮档位以何种方式输入 ZCU？",
+                          "options":  "A. 硬线电阻编码，与雨刮开关共用插接件；B. 由组合开关经 LIN 发送（仅供参考）",
+                          "impact":  "拟新增的接口「间歇旋钮输入」（间歇旋钮 → ZCU 控制器）暂缓。",
+                          "refs":  [
+                                       "SYS_REQ_WIPE_006"
+                                   ]
+                      }
+                  ],
+    "other":  [
+                  {
+                      "kind":  "unchanged",
+                      "target":  "SYS_ARC_LAMP_006",
+                      "why":  "开路判定时间由 100 ms 改为 200 ms，属中间层软件的判定参数；近光灯驱动与开路诊断反馈的分配不变。",
+                      "refs":  [
+                                   "SYS_REQ_EXTL_002"
+                               ]
+                  }
+              ],
+    "resolved":  [
+
+                 ],
+    "handoff":  "本轮修改 4 个条目、新增 3 个条目：新增系统需求分配给中间层软件、顶灯、车门状态输入和雨刮电机驱动；新增间歇旋钮、停止位反馈和洗涤联动刮刷时序。间歇旋钮的接口介质待 Q-WIPE-KNOB-IF 答复。建议重点核对 ZCU 的车门唤醒能力。",
+    "token":  "fc76c0d29fad32fd08c6f950baf649aa5c11417beac498a40e091199a789a91d"
+}

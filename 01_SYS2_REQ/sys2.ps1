@@ -17,10 +17,11 @@ if($PSVersionTable.PSEdition -eq 'Core'){
 }
 $root=$PSScriptRoot
 $Sys2Version='SYS2-v8'
-. (Join-Path $root 'tools\OfficeXml.ps1')
-. (Join-Path $root 'tools\Inputs.ps1')
-. (Join-Path $root 'tools\AiClient.ps1')
-
+$common=Join-Path (Split-Path $root -Parent) 'common'
+if(!(Test-Path -LiteralPath (Join-Path $common 'OfficeXml.ps1'))){throw "找不到共用工具目录 $common。复制本步骤目录时，请连同仓库根目录下的 common 目录一起复制（与步骤目录同级）。"}
+. (Join-Path $common 'OfficeXml.ps1')
+. (Join-Path $common 'Inputs.ps1')
+. (Join-Path $common 'AiClient.ps1')
 $crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线文档','章节号','系统需求ID','需求标题','变更前内容','新增或变更后内容','变更前验收准则','验收准则','需求属性','变更理由','影响分析','审核关注点','客户来源与位置','评审结论','评审意见','评审人')
 $crW=@(16,8,22,8,10,10,20,9,24,22,46,52,36,40,24,36,30,30,44,14,30,12)
 $prH=@('CR编号','轮次','PR编号','模块','待澄清问题','影响范围','客户来源与位置','建议选项（可空）','项目方答复','答复人','修订输入位置（可空）')
@@ -656,10 +657,21 @@ function SubSnapshot($p,$group,$first){
     $raw=JsonText $s
     @{snap=$s;raw=$raw;token=(HashText $raw)}
 }
-function ScopeNote($group,$first){
+function ScopeNote($group,$first,$snap){
     $t="本子任务只负责模块：$($group.modules -join '、')（基线文档 $($group.file)）。输入数据中的 baseline 只包含这些模块的基线。`n"+
        "请逐段处理全部 sources：属于本范围的按规则输出；明确属于其他模块的内容，写入 other，kind 为 out_of_scope，target 留空，不必分析；无法判断归属但可能属于本范围的，按本范围处理或提 PR。changes 中的 module 只能是本范围的模块。"
-    if($first){$t+="`n标题、版本、背景等不属于任何模块的内容由本子任务按 context 处理；上一轮模块为「待定」的 PR 也由本子任务续答或关闭。"}else{$t+="`n标题、版本、背景等不属于任何模块的内容写入 out_of_scope。"}
+    if($first){$t+="`n标题、版本、背景等不属于任何模块的内容由本子任务按 context 处理；上一轮模块为「待定」的 PR 也由本子任务续答或关闭。"}else{
+        $t+="`n标题、版本、背景等不属于任何模块的内容写入 out_of_scope。"
+        # 「待定」PR 只交给第 1 组续答或关闭；其答复可能把内容归入本组的模块，因此一并告知本组
+        $pend=@(if($snap.previous_register){@($snap.previous_register.questions)|Where-Object {$_ -and !$modules.Contains([string]$_.module)}})
+        if($pend.Count){
+            $t+="`n上一轮有模块为「待定」的 PR（由第 1 组续答或关闭，本子任务不要列入 questions 或 resolved）。若答复要求把其中的内容归入本范围的模块，请在本子任务中按规则输出对应条目："
+            foreach($q in $pend){
+                $a=@($snap.pr_answers|Where-Object {$_ -and $_.key -ceq $q.key -and $_.answer})|Select-Object -First 1
+                $t+="`n- $($q.key)：$($q.question)$(if($a){"答复：$($a.answer)（$($a.author)）"}else{'（尚无答复）'})"
+            }
+        }
+    }
     $t
 }
 # 合并各组结果；所有组都判为 out_of_scope 的段落自动生成「无法归入模块」PR
@@ -674,9 +686,18 @@ function MergeReplies($p,$results){
         if($x.reply.handoff){$hand+="［$($x.group.modules -join '、')］$($x.reply.handoff)"}
     }
     $left=@($p.snap.sources|Where-Object {!$covered.ContainsKey($_.ref)})
+    $rk=@{};foreach($r in $m.resolved){$rk[[string]$r.key]=$true}
     foreach($g in @($left|Group-Object {$_.ref.Split('-')[0]})){
-        $refs=@($g.Group|ForEach-Object ref);$file=$g.Group[0].file
-        $m.questions+=[pscustomobject]@{key="Q-UNASSIGNED-$($g.Name)";module='待定';question="$file 中以下内容未能归入已配置的任何模块：$($refs -join '、')。是否需要新增模块，或这些内容不属于本系统？";options='A. 新增模块（请在配置中添加后重跑）；B. 不属于本系统或本 CR，可忽略；C. 归入某个已有模块（请注明）';impact='这些内容本轮未分析';refs=$refs}
+        $refs=@($g.Group|ForEach-Object ref);$file=$g.Group[0].file;$uk="Q-UNASSIGNED-$($g.Name)"
+        $q0=@($m.questions|Where-Object {$_.key -ceq $uk})|Select-Object -First 1
+        if($q0){
+            # 第 1 组续答了上一轮的同一 PR：本轮仍未归入模块的段落并入该 PR
+            $q0|Add-Member -NotePropertyName refs -NotePropertyValue @(@($q0.refs|Where-Object {$_})+$refs) -Force
+            $q0.question="$($q0.question)（本轮另有未能归入模块的内容：$($refs -join '、')）";continue
+        }
+        # 上一轮的同一 PR 已关闭时用新编号，避免与已关闭的 PR 重号
+        $k=$uk;$j=2;while($qk.ContainsKey($k) -or $rk.ContainsKey($k)){$k="$uk-$j";$j++}
+        $m.questions+=[pscustomobject]@{key=$k;module='待定';question="$file 中以下内容未能归入已配置的任何模块：$($refs -join '、')。是否需要新增模块，或这些内容不属于本系统？";options='A. 新增模块（请在配置中添加后重跑）；B. 不属于本系统或本 CR，可忽略；C. 归入某个已有模块（请注明）';impact='这些内容本轮未分析';refs=$refs}
     }
     $m.handoff=($hand -join "`n");if(!$m.handoff){$m.handoff='分组处理完成。'}
     [pscustomobject]$m
@@ -766,7 +787,9 @@ function MergeRound($rd){
             }
             if($it.op -ceq '变更'){
                 if($it.chapter -cne $e['章节号']){throw "$($at)：变更条目不调整章节，章节号应为 $($e['章节号'])"}
-                if($it.title.Contains(' → ')){$it.title=$it.title.Substring($it.title.LastIndexOf(' → ')+3).Trim()}
+                # 需求标题列为「原标题 → 新标题」（标题未变时为原标题）：只去掉原标题前缀，标题本身含「 → 」时不受影响
+                $old=[string](@($snap.baseline|Where-Object {$_ -and $_.id -ceq $it.id})[0]).title
+                $pre="$old → ";if($old -and $it.title.StartsWith($pre,[StringComparison]::Ordinal)){$it.title=$it.title.Substring($pre.Length).Trim()}
             }elseif($it.op -ceq '新增'){
                 $set=@($chOf[$it.doc]);$nc=$res.newCh[$it.doc]
                 if($set.Count -and $set -cnotcontains $it.chapter -and !($nc -and $nc.Contains($it.chapter))){throw "$($at)：章节号「$($it.chapter)」不在基线文档 $($it.doc) 中，也不是本轮 AI 提议的新章节（需要其他新章节时，请先在需求库的基线中建好章节标题行，再运行 run 生成新一轮）"}
@@ -965,7 +988,7 @@ if($Action -eq 'run'){
         foreach($g in $groups){
             $i++;"正在调用 AI 分析第 $i／$($groups.Count) 组：$($g.modules -join '、')…"
             $sub=SubSnapshot $p $g ($i -eq 1)
-            $text=TaskText $p $sub.snap $sub.token (ScopeNote $g ($i -eq 1))
+            $text=TaskText $p $sub.snap $sub.token (ScopeNote $g ($i -eq 1) $p.snap)
             [void][IO.Directory]::CreateDirectory((Join-Path $p.rd 'ai'));PutText (Join-Path $p.rd "ai\part$i-task.md") $text
             $r=Converse $p $text $sub.snap @($g.modules) "part$i" $sub.token
             if($r.truncated){throw "第 $i 组的 AI 输出仍被截断：请把客户输入按功能拆成多个 CR 分别处理。"}

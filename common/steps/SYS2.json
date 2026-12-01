@@ -1,0 +1,16 @@
+{
+  "code": "SYS2",
+  "step": "SYS.2",
+  "title": "系统需求分析",
+  "dir": "01_SYS2_REQ",
+  "external": true,
+  "item": "系统需求",
+  "sheet": "系统需求",
+  "id_col": "需求ID",
+  "cr_id_col": "系统需求ID",
+  "up_col": "",
+  "fields": [
+    {"name": "需求内容", "main": true},
+    {"name": "验收准则"}
+  ]
+}

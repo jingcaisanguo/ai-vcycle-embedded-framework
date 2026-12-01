@@ -1,0 +1,188 @@
+{
+    "changes":  [
+                    {
+                        "key":  "C-DD-LAMP-OPEN",
+                        "op":  "change",
+                        "module":  "灯光管理",
+                        "target":  "DD_LAMP_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+                                       "参数":  "LAMP_OPEN_DEB_CNT = 20（200 ms／10 ms）"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "SW_REQ_LAMP_002 的开路判定时间由 100 ms 改为 200 ms；外灯控制组件的架构未变（关联变化）。",
+                        "impact":  "单元测试中开路判定的边界用例需调整。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SWA_LAMP_001",
+                                     "SW_REQ_LAMP_002"
+                                 ]
+                    },
+                    {
+                        "key":  "C-DD-DOME-OFF",
+                        "op":  "change",
+                        "module":  "灯光管理",
+                        "target":  "DD_LAMP_004",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+                                       "处理逻辑":  "1. 若 PowerMode 为 ON 或 OFF 且任一 DoorAjarSts 由 Closed 变为 Open，DomeLampReq = On，DomeLampDuty = 100 %；2. 若所有 DoorAjarSts 均为 Closed 且 DomeLampDuty 大于 0 %，每次调用 DomeLampDuty 减少 DOME_FADE_STEP（不低于 0 %）；3. DomeLampDuty 降至 0 % 时 DomeLampReq = Off。"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "SW_REQ_LAMP_004 的点亮条件由 PowerMode 为 ON 扩展为 ON 或 OFF。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SWA_LAMP_002",
+                                     "SW_REQ_LAMP_004"
+                                 ]
+                    },
+                    {
+                        "key":  "C-DD-DOME-TIMEOUT",
+                        "op":  "add",
+                        "module":  "灯光管理",
+                        "target":  "",
+                        "chapter":  "2",
+                        "chapter_title":  "",
+                        "title":  "OFF 模式顶灯超时",
+                        "fields":  {
+                                       "函数原型":  "void LampInt_DomeTimeout(void)",
+                                       "调用时机":  "10 ms 周期，在 LampInt_DomeCtrl 之后调用",
+                                       "输入":  "PowerMode、DomeLampReq",
+                                       "输出":  "DomeLampReq",
+                                       "处理逻辑":  "1. 若 PowerMode 为 OFF 且 DomeLampReq 为 On，超时计数器加 1，否则清零；2. 超时计数器达到 DOME_OFF_TIMEOUT_CNT 时 DomeLampReq = Off，计数器清零。",
+                                       "参数":  "DOME_OFF_TIMEOUT_CNT = 60000（10 min／10 ms）"
+                                   },
+                        "upstream":  [
+                                         "SWA_LAMP_002"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增软件需求 SW_REQ_LAMP_006（OFF 模式顶灯超时熄灭），内灯控制组件增加该职责。",
+                        "impact":  "单元测试需增加超时计数边界用例。",
+                        "confidence":  "中",
+                        "attention":  "DomeLampReq 由 LampInt_DomeCtrl 与本单元先后写出；超时熄灭时 DomeLampDuty 是否同时清零，SW_REQ_LAMP_006 未规定，请确认。",
+                        "refs":  [
+                                     "SWA_LAMP_002",
+                                     "SW_REQ_LAMP_006"
+                                 ]
+                    },
+                    {
+                        "key":  "C-DD-WIPE-ARB",
+                        "op":  "change",
+                        "module":  "雨刮管理",
+                        "target":  "DD_WIPE_001",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "雨刮请求仲裁",
+                        "fields":  {
+                                       "调用时机":  "10 ms 周期，在雨刮控制的其他单元之后调用",
+                                       "输入":  "WiperSwitchSts、PowerMode、WiperIntReq、WashWipeReq",
+                                       "处理逻辑":  "1. 若 PowerMode 不为 ON，WiperMotorReq = Off；2. 否则分别得到开关请求（WiperSwitchSts 为 Low、High 时对应 Low、High，其他为 Off）、间歇请求 WiperIntReq 和洗涤请求（WashWipeReq 为 On 时为 Low，否则为 Off）；3. WiperMotorReq 取三者中速度最高者（High ＞ Low ＞ Off）。"
+                                   },
+                        "upstream":  [
+                                         "SWA_WIPE_001",
+                                         "SWA_WIPE_009"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "软件架构新增动态行为「雨刮电机请求仲裁」，雨刮控制统一输出 WiperMotorReq。",
+                        "impact":  "WiperIntReq 由间歇计时单元写出（待 Q-DD-INT-KNOB 答复后新增）。",
+                        "confidence":  "高",
+                        "attention":  "WiperIntReq 为雨刮控制组件内的中间变量，请确认命名。",
+                        "refs":  [
+                                     "SWA_WIPE_001",
+                                     "SWA_WIPE_009",
+                                     "SW_REQ_WIPE_004"
+                                 ]
+                    },
+                    {
+                        "key":  "C-DD-WASH-DEB",
+                        "op":  "change",
+                        "module":  "雨刮管理",
+                        "target":  "DD_WIPE_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+                                       "处理逻辑":  "1. 若 PowerMode 为 ON 且 WashSwitchSts 为 Pressed，按压计数器加 1（上限 WASH_DEB_CNT），否则清零；2. 按压计数器达到 WASH_DEB_CNT 时 WashPumpReq = On，否则 WashPumpReq = Off。",
+                                       "参数":  "WASH_DEB_CNT = 50（0.5 s／10 ms）"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "SW_REQ_WIPE_003 增加持续按下 0.5 s 的条件。",
+                        "impact":  "单元测试需增加去抖边界用例。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SWA_WIPE_002",
+                                     "SW_REQ_WIPE_003"
+                                 ]
+                    },
+                    {
+                        "key":  "C-DD-WASH-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "2",
+                        "chapter_title":  "",
+                        "title":  "洗涤刮刷请求",
+                        "fields":  {
+                                       "函数原型":  "void Wash_WipeCtrl(void)",
+                                       "调用时机":  "10 ms 周期，在 Wash_PumpCtrl 之后调用",
+                                       "输入":  "WashPumpReq、WashSwitchSts、WiperParkSts",
+                                       "输出":  "WashWipeReq",
+                                       "处理逻辑":  "1. WashPumpReq 为 On 时 WashWipeReq = On，后刮计数清零；2. WashSwitchSts 由 Pressed 变为 Released 时进入后刮：保持 WashWipeReq = On，WiperParkSts 每由 NotParked 变为 Parked 一次，后刮计数加 1；3. 后刮计数达到 WASH_AFTER_WIPE_CNT 时 WashWipeReq = Off。",
+                                       "参数":  "WASH_AFTER_WIPE_CNT = 3"
+                                   },
+                        "upstream":  [
+                                         "SWA_WIPE_002"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增软件需求 SW_REQ_WIPE_004、SW_REQ_WIPE_005；软件架构规定洗涤控制通过 WashWipeReq 请求刮刷。",
+                        "impact":  "无",
+                        "confidence":  "中",
+                        "attention":  "后刮期间再次按下洗涤开关时按步骤 1 重新开始，请确认。",
+                        "refs":  [
+                                     "SWA_WIPE_002",
+                                     "SW_REQ_WIPE_004",
+                                     "SW_REQ_WIPE_005"
+                                 ]
+                    }
+                ],
+    "questions":  [
+                      {
+                          "key":  "Q-DD-INT-KNOB",
+                          "module":  "雨刮管理",
+                          "question":  "间歇等待途中 WiperIntKnobPos 变化时，新的间歇时间从何时起算？",
+                          "options":  "A. 立即按新档位判断，计时起点仍为上次发送 Low 的时刻；B. 当前间歇结束后才按新档位（仅供参考）",
+                          "impact":  "雨刮控制的间歇计时单元（拟新增）暂缓；SW_REQ_WIPE_006 未规定档位中途变化的处理。",
+                          "refs":  [
+                                       "SWA_WIPE_001",
+                                       "SW_REQ_WIPE_006"
+                                   ]
+                      }
+                  ],
+    "other":  [
+
+              ],
+    "resolved":  [
+
+                 ],
+    "handoff":  "本轮修改 4 个单元、新增 2 个单元：开路判定计数改为 20，顶灯点亮扩展到 OFF 并新增 OFF 超时单元，雨刮档位控制改为三路请求仲裁，洗涤泵增加 0.5 s 去抖并新增洗涤刮刷请求单元。间歇计时单元待 Q-DD-INT-KNOB 答复。建议重点核对单元调用顺序。",
+    "token":  "8d8929d1e5e7d2d2c3336cd30cb39ad6fcc116c3cadff5d04bf14bb141f8ff28"
+}

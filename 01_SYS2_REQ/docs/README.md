@@ -22,7 +22,7 @@
 ├─ runs/<CR编号>/rNN/       每轮的任务、AI 往来记录、CR／PR 表、输入归档、合入结果（自动生成）
 ├─ templates/               基线标准格式、客户输入、CR／PR 表的空白模板
 ├─ examples/灯光雨刮示例/   完整示例：配置、两份模块基线、三份客户资料、两轮输出与合入结果
-├─ tools/                   Office 读写、输入归一化、AI 接口、自检脚本
+├─ tools/selftest.ps1       自检（Office 读写、输入归一化、AI 接口等共用工具在仓库根目录 common/）
 └─ docs/                    本文档、专题说明、介绍 PPT
 ```
 

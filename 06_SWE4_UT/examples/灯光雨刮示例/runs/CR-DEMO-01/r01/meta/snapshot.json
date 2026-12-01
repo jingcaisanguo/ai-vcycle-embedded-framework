@@ -1,0 +1,479 @@
+{
+    "tool":  "SWE4-v1",
+    "step":  "SWE.4",
+    "project":  {
+                    "project":  "ZCU 车身域控（教学示例）",
+                    "variant":  "LAB-A",
+                    "baseline_version":  "UT-BL-1.0",
+                    "software":  "ZCU 中间层 BCM（灯光、雨刮）",
+                    "ai_environment":  "教学示例：公司批准的内部大模型服务",
+                    "upstream":  {
+                                     "dir":  "examples/灯光雨刮示例/upstream",
+                                     "files":  [
+                                                   "灯光管理_详细设计.xlsx",
+                                                   "雨刮管理_详细设计.xlsx"
+                                               ],
+                                     "prefixes":  [
+
+                                                  ],
+                                     "exclude":  {
+
+                                                 },
+                                     "cr_dir":  ""
+                                 },
+                    "baseline_dir":  "examples/灯光雨刮示例/baseline",
+                    "modules":  [
+                                    {
+                                        "name":  "灯光管理",
+                                        "prefix":  "UT_LAMP_",
+                                        "digits":  3,
+                                        "start":  1,
+                                        "baseline_file":  "灯光管理_单元测试.xlsx",
+                                        "description":  "灯光管理各软件单元的单元测试用例"
+                                    },
+                                    {
+                                        "name":  "雨刮管理",
+                                        "prefix":  "UT_WIPE_",
+                                        "digits":  3,
+                                        "start":  1,
+                                        "baseline_file":  "雨刮管理_单元测试.xlsx",
+                                        "description":  "雨刮管理各软件单元的单元测试用例"
+                                    }
+                                ],
+                    "field_values":  {
+                                         "测试方法":  [
+                                                      "功能",
+                                                      "边界值",
+                                                      "等价类",
+                                                      "异常"
+                                                  ]
+                                     },
+                    "attributes":  [
+
+                                   ],
+                    "case":  "CR-DEMO-01"
+                },
+    "run":  "r01",
+    "previous":  "",
+    "mode":  "增量",
+    "cr_tables":  [
+                      {
+                          "name":  "05_SWE3_DD\\CR_CR-DEMO-01_r02.xlsx",
+                          "kind":  "upstream",
+                          "changes":  7
+                      }
+                  ],
+    "upstream":  [
+                     {
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "sha256":  "C5CD024B2B049565447460BB39CAF866602F842EE03D3F45FB0FFA76DC0D7DF5",
+                         "count":  5
+                     },
+                     {
+                         "file":  "雨刮管理_详细设计.xlsx",
+                         "sha256":  "1D54B5B24F35CAF1038CF64A63D42FFBD6935A909839889E121B47C30957179E",
+                         "count":  4
+                     }
+                 ],
+    "up_items":  [
+                     {
+                         "id":  "DD_LAMP_001",
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "chapter":  "1",
+                         "title":  "近光灯请求",
+                         "fields":  {
+                                        "函数原型":  "void LampExt_LowBeamCtrl(void)",
+                                        "调用时机":  "10 ms 周期",
+                                        "输入":  "LightSwitchSts、PowerMode",
+                                        "输出":  "LowBeamReq",
+                                        "处理逻辑":  "1. 若 PowerMode 为 ON 且 LightSwitchSts 为 LowBeam，LowBeamReq = On；2. 否则 LowBeamReq = Off。",
+                                        "参数":  ""
+                                    },
+                         "upstream":  [
+                                          "SWA_LAMP_001"
+                                      ]
+                     },
+                     {
+                         "id":  "DD_LAMP_002",
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "chapter":  "1",
+                         "title":  "近光灯开路判定",
+                         "fields":  {
+                                        "函数原型":  "void LampExt_OpenDiag(void)",
+                                        "调用时机":  "10 ms 周期",
+                                        "输入":  "LowBeamDiagSts",
+                                        "输出":  "LowBeamOpenFault",
+                                        "处理逻辑":  "1. 若 LowBeamDiagSts 为 Open，开路计数器加 1（上限 LAMP_OPEN_DEB_CNT），否则清零；2. 开路计数器达到 LAMP_OPEN_DEB_CNT 时置位 LowBeamOpenFault。",
+                                        "参数":  "LAMP_OPEN_DEB_CNT = 20（200 ms／10 ms）"
+                                    },
+                         "upstream":  [
+                                          "SWA_LAMP_001"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "函数原型：void LampExt_OpenDiag(void)\n调用时机：10 ms 周期\n输入：LowBeamDiagSts\n输出：LowBeamOpenFault\n处理逻辑：1. 若 LowBeamDiagSts 为 Open，开路计数器加 1（上限 LAMP_OPEN_DEB_CNT），否则清零；2. 开路计数器达到 LAMP_OPEN_DEB_CNT 时置位 LowBeamOpenFault。\n参数：LAMP_OPEN_DEB_CNT = 10（100 ms／10 ms）",
+                                        "source":  "05_SWE3_DD\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "DD_LAMP_003",
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "chapter":  "1",
+                         "title":  "灯光故障指示",
+                         "fields":  {
+                                        "函数原型":  "void LampExt_FaultInd(void)",
+                                        "调用时机":  "10 ms 周期，在 LampExt_OpenDiag 之后调用",
+                                        "输入":  "LowBeamOpenFault",
+                                        "输出":  "LampFaultInd",
+                                        "处理逻辑":  "1. 若 LowBeamOpenFault 置位，LampFaultInd = On；2. 否则 LampFaultInd = Off。",
+                                        "参数":  ""
+                                    },
+                         "upstream":  [
+                                          "SWA_LAMP_001"
+                                      ]
+                     },
+                     {
+                         "id":  "DD_LAMP_004",
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "chapter":  "2",
+                         "title":  "顶灯控制",
+                         "fields":  {
+                                        "函数原型":  "void LampInt_DomeCtrl(void)",
+                                        "调用时机":  "10 ms 周期",
+                                        "输入":  "PowerMode、DoorAjarSts（四门）",
+                                        "输出":  "DomeLampReq、DomeLampDuty",
+                                        "处理逻辑":  "1. 若 PowerMode 为 ON 或 OFF 且任一 DoorAjarSts 由 Closed 变为 Open，DomeLampReq = On，DomeLampDuty = 100 %；2. 若所有 DoorAjarSts 均为 Closed 且 DomeLampDuty 大于 0 %，每次调用 DomeLampDuty 减少 DOME_FADE_STEP（不低于 0 %）；3. DomeLampDuty 降至 0 % 时 DomeLampReq = Off。",
+                                        "参数":  "DOME_FADE_STEP = 0.1 %（10 s 内由 100 % 降至 0 %）"
+                                    },
+                         "upstream":  [
+                                          "SWA_LAMP_002"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "函数原型：void LampInt_DomeCtrl(void)\n调用时机：10 ms 周期\n输入：PowerMode、DoorAjarSts（四门）\n输出：DomeLampReq、DomeLampDuty\n处理逻辑：1. 若 PowerMode 为 ON 且任一 DoorAjarSts 由 Closed 变为 Open，DomeLampReq = On，DomeLampDuty = 100 %；2. 若所有 DoorAjarSts 均为 Closed 且 DomeLampDuty 大于 0 %，每次调用 DomeLampDuty 减少 DOME_FADE_STEP（不低于 0 %）；3. DomeLampDuty 降至 0 % 时 DomeLampReq = Off。\n参数：DOME_FADE_STEP = 0.1 %（10 s 内由 100 % 降至 0 %）",
+                                        "source":  "05_SWE3_DD\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "DD_LAMP_005",
+                         "file":  "灯光管理_详细设计.xlsx",
+                         "chapter":  "2",
+                         "title":  "OFF 模式顶灯超时",
+                         "fields":  {
+                                        "函数原型":  "void LampInt_DomeTimeout(void)",
+                                        "调用时机":  "10 ms 周期，在 LampInt_DomeCtrl 之后调用",
+                                        "输入":  "PowerMode、DomeLampReq",
+                                        "输出":  "DomeLampReq、DomeLampDuty",
+                                        "处理逻辑":  "1. 若 PowerMode 为 OFF 且 DomeLampReq 为 On，超时计数器加 1，否则清零；2. 超时计数器达到 DOME_OFF_TIMEOUT_CNT 时 DomeLampReq = Off，DomeLampDuty = 0 %，计数器清零。",
+                                        "参数":  "DOME_OFF_TIMEOUT_CNT = 60000（10 min／10 ms）"
+                                    },
+                         "upstream":  [
+                                          "SWA_LAMP_002"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "05_SWE3_DD\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "DD_WIPE_001",
+                         "file":  "雨刮管理_详细设计.xlsx",
+                         "chapter":  "1",
+                         "title":  "雨刮请求仲裁",
+                         "fields":  {
+                                        "函数原型":  "void Wiper_SpeedCtrl(void)",
+                                        "调用时机":  "10 ms 周期，在雨刮控制的其他单元之后调用",
+                                        "输入":  "WiperSwitchSts、PowerMode、WiperIntReq、WashWipeReq",
+                                        "输出":  "WiperMotorReq",
+                                        "处理逻辑":  "1. 若 PowerMode 不为 ON，WiperMotorReq = Off；2. 否则分别得到开关请求（WiperSwitchSts 为 Low、High 时对应 Low、High，其他为 Off）、间歇请求 WiperIntReq 和洗涤请求（WashWipeReq 为 On 时为 Low，否则为 Off）；3. WiperMotorReq 取三者中速度最高者（High ＞ Low ＞ Off）。",
+                                        "参数":  ""
+                                    },
+                         "upstream":  [
+                                          "SWA_WIPE_001",
+                                          "SWA_WIPE_009"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "函数原型：void Wiper_SpeedCtrl(void)\n调用时机：10 ms 周期\n输入：WiperSwitchSts、PowerMode\n输出：WiperMotorReq\n处理逻辑：1. 若 PowerMode 为 ON：WiperSwitchSts 为 Low 时 WiperMotorReq = Low，为 High 时 WiperMotorReq = High，其他为 Off；2. 若 PowerMode 不为 ON，WiperMotorReq = Off。",
+                                        "source":  "05_SWE3_DD\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "DD_WIPE_004",
+                         "file":  "雨刮管理_详细设计.xlsx",
+                         "chapter":  "1",
+                         "title":  "间歇刮刷计时",
+                         "fields":  {
+                                        "函数原型":  "void Wiper_IntervalCtrl(void)",
+                                        "调用时机":  "10 ms 周期，在 Wiper_SpeedCtrl 之前调用",
+                                        "输入":  "WiperSwitchSts、PowerMode、WiperIntKnobPos、WiperParkSts",
+                                        "输出":  "WiperIntReq",
+                                        "处理逻辑":  "1. 若 PowerMode 不为 ON 或 WiperSwitchSts 不为 Int，WiperIntReq = Off，间歇计数器清零；2. 进入间歇档时 WiperIntReq = Low，间歇计数器清零；3. WiperParkSts 由 NotParked 变为 Parked 时 WiperIntReq = Off；4. 间歇计数器每次调用加 1，达到 WIPER_INT_T[WiperIntKnobPos] 时 WiperIntReq = Low 并清零计数器；档位中途变化时按新档位的值判断，计数器不清零。",
+                                        "参数":  "WIPER_INT_T[1..4] = 800、600、400、200（8 s、6 s、4 s、2 s／10 ms）"
+                                    },
+                         "upstream":  [
+                                          "SWA_WIPE_001"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "05_SWE3_DD\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "DD_WIPE_002",
+                         "file":  "雨刮管理_详细设计.xlsx",
+                         "chapter":  "2",
+                         "title":  "洗涤泵控制",
+                         "fields":  {
+                                        "函数原型":  "void Wash_PumpCtrl(void)",
+                                        "调用时机":  "10 ms 周期",
+                                        "输入":  "WashSwitchSts、PowerMode",
+                                        "输出":  "WashPumpReq",
+                                        "处理逻辑":  "1. 若 PowerMode 为 ON 且 WashSwitchSts 为 Pressed，按压计数器加 1（上限 WASH_DEB_CNT），否则清零；2. 按压计数器达到 WASH_DEB_CNT 时 WashPumpReq = On，否则 WashPumpReq = Off。",
+                                        "参数":  "WASH_DEB_CNT = 50（0.5 s／10 ms）"
+                                    },
+                         "upstream":  [
+                                          "SWA_WIPE_002"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "变更",
+                                        "before":  "函数原型：void Wash_PumpCtrl(void)\n调用时机：10 ms 周期\n输入：WashSwitchSts、PowerMode\n输出：WashPumpReq\n处理逻辑：1. 若 PowerMode 为 ON 且 WashSwitchSts 为 Pressed，WashPumpReq = On；2. 否则 WashPumpReq = Off。",
+                                        "source":  "05_SWE3_DD\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     },
+                     {
+                         "id":  "DD_WIPE_003",
+                         "file":  "雨刮管理_详细设计.xlsx",
+                         "chapter":  "2",
+                         "title":  "洗涤刮刷请求",
+                         "fields":  {
+                                        "函数原型":  "void Wash_WipeCtrl(void)",
+                                        "调用时机":  "10 ms 周期，在 Wash_PumpCtrl 之后调用",
+                                        "输入":  "WashPumpReq、WashSwitchSts、WiperParkSts",
+                                        "输出":  "WashWipeReq",
+                                        "处理逻辑":  "1. WashPumpReq 为 On 时 WashWipeReq = On，后刮计数清零；2. WashSwitchSts 由 Pressed 变为 Released 时进入后刮：保持 WashWipeReq = On，WiperParkSts 每由 NotParked 变为 Parked 一次，后刮计数加 1；3. 后刮计数达到 WASH_AFTER_WIPE_CNT 时 WashWipeReq = Off。",
+                                        "参数":  "WASH_AFTER_WIPE_CNT = 3"
+                                    },
+                         "upstream":  [
+                                          "SWA_WIPE_002"
+                                      ],
+                         "focus":  true,
+                         "change":  {
+                                        "op":  "新增",
+                                        "before":  "",
+                                        "source":  "05_SWE3_DD\\CR_CR-DEMO-01_r02.xlsx"
+                                    }
+                     }
+                 ],
+    "context":  [
+
+                ],
+    "ctx_items":  [
+
+                  ],
+    "baselines":  [
+                      {
+                          "file":  "灯光管理_单元测试.xlsx",
+                          "modules":  [
+                                          "灯光管理"
+                                      ],
+                          "sha256":  "C3B54E881B67F036441C8A0FE442C41536F8724084ADB6338140599DC44DA17C",
+                          "chapters":  [
+                                           {
+                                               "chapter":  "1",
+                                               "title":  "外灯控制单元"
+                                           },
+                                           {
+                                               "chapter":  "2",
+                                               "title":  "内灯控制单元"
+                                           }
+                                       ]
+                      },
+                      {
+                          "file":  "雨刮管理_单元测试.xlsx",
+                          "modules":  [
+                                          "雨刮管理"
+                                      ],
+                          "sha256":  "C91A7B105ECD2F24B3D3C50F8DBC2C5D2B391DD0073B413C2C1C10147EBF7BB1",
+                          "chapters":  [
+                                           {
+                                               "chapter":  "1",
+                                               "title":  "雨刮控制单元"
+                                           },
+                                           {
+                                               "chapter":  "2",
+                                               "title":  "洗涤控制单元"
+                                           }
+                                       ]
+                      }
+                  ],
+    "baseline":  [
+                     {
+                         "id":  "UT_LAMP_001",
+                         "module":  "灯光管理",
+                         "file":  "灯光管理_单元测试.xlsx",
+                         "chapter":  "1",
+                         "title":  "近光灯请求条件",
+                         "fields":  {
+                                        "测试方法":  "等价类",
+                                        "前置条件":  "",
+                                        "测试步骤":  "1. 置 PowerMode = ON、LightSwitchSts = LowBeam，调用 LampExt_LowBeamCtrl；2. 置 LightSwitchSts = Position，调用；3. 置 LightSwitchSts = LowBeam、PowerMode = ACC，调用",
+                                        "预期结果":  "1. LowBeamReq = On；2. LowBeamReq = Off；3. LowBeamReq = Off"
+                                    },
+                         "upstream":  [
+                                          "DD_LAMP_001"
+                                      ],
+                         "row":  3
+                     },
+                     {
+                         "id":  "UT_LAMP_002",
+                         "module":  "灯光管理",
+                         "file":  "灯光管理_单元测试.xlsx",
+                         "chapter":  "1",
+                         "title":  "开路计数边界",
+                         "fields":  {
+                                        "测试方法":  "边界值",
+                                        "前置条件":  "开路计数器为 0，LowBeamOpenFault 未置位",
+                                        "测试步骤":  "1. 置 LowBeamDiagSts = Open，连续调用 LampExt_OpenDiag 9 次；2. 再调用 1 次；3. 置 LowBeamDiagSts = Normal 调用 1 次，再置 Open 调用 1 次",
+                                        "预期结果":  "1. LowBeamOpenFault 未置位；2. LowBeamOpenFault 置位；3. 开路计数器为 1"
+                                    },
+                         "upstream":  [
+                                          "DD_LAMP_002"
+                                      ],
+                         "row":  4
+                     },
+                     {
+                         "id":  "UT_LAMP_003",
+                         "module":  "灯光管理",
+                         "file":  "灯光管理_单元测试.xlsx",
+                         "chapter":  "1",
+                         "title":  "故障指示输出",
+                         "fields":  {
+                                        "测试方法":  "等价类",
+                                        "前置条件":  "",
+                                        "测试步骤":  "1. 置位 LowBeamOpenFault，调用 LampExt_FaultInd；2. 清除 LowBeamOpenFault，调用",
+                                        "预期结果":  "1. LampFaultInd = On；2. LampFaultInd = Off"
+                                    },
+                         "upstream":  [
+                                          "DD_LAMP_003"
+                                      ],
+                         "row":  5
+                     },
+                     {
+                         "id":  "UT_LAMP_004",
+                         "module":  "灯光管理",
+                         "file":  "灯光管理_单元测试.xlsx",
+                         "chapter":  "2",
+                         "title":  "开门点亮顶灯",
+                         "fields":  {
+                                        "测试方法":  "功能",
+                                        "前置条件":  "所有 DoorAjarSts = Closed，DomeLampReq = Off，DomeLampDuty = 0 %",
+                                        "测试步骤":  "1. 置 PowerMode = ON，将 1 号门 DoorAjarSts 置为 Open，调用 LampInt_DomeCtrl",
+                                        "预期结果":  "1. DomeLampReq = On，DomeLampDuty = 100 %"
+                                    },
+                         "upstream":  [
+                                          "DD_LAMP_004"
+                                      ],
+                         "row":  7
+                     },
+                     {
+                         "id":  "UT_LAMP_005",
+                         "module":  "灯光管理",
+                         "file":  "灯光管理_单元测试.xlsx",
+                         "chapter":  "2",
+                         "title":  "关门渐暗边界",
+                         "fields":  {
+                                        "测试方法":  "边界值",
+                                        "前置条件":  "DomeLampReq = On，DomeLampDuty = 100 %，所有 DoorAjarSts = Closed",
+                                        "测试步骤":  "1. 连续调用 LampInt_DomeCtrl 999 次；2. 再调用 1 次",
+                                        "预期结果":  "1. DomeLampDuty = 0.1 %，DomeLampReq = On；2. DomeLampDuty = 0 %，DomeLampReq = Off"
+                                    },
+                         "upstream":  [
+                                          "DD_LAMP_004"
+                                      ],
+                         "row":  8
+                     },
+                     {
+                         "id":  "UT_WIPE_001",
+                         "module":  "雨刮管理",
+                         "file":  "雨刮管理_单元测试.xlsx",
+                         "chapter":  "1",
+                         "title":  "雨刮档位输出",
+                         "fields":  {
+                                        "测试方法":  "等价类",
+                                        "前置条件":  "PowerMode = ON",
+                                        "测试步骤":  "1. 置 WiperSwitchSts = Low，调用 Wiper_SpeedCtrl；2. 置 WiperSwitchSts = High，调用；3. 置 WiperSwitchSts = Off，调用；4. 置 WiperSwitchSts = Low、PowerMode = ACC，调用",
+                                        "预期结果":  "1. WiperMotorReq = Low；2. WiperMotorReq = High；3. WiperMotorReq = Off；4. WiperMotorReq = Off"
+                                    },
+                         "upstream":  [
+                                          "DD_WIPE_001"
+                                      ],
+                         "row":  3
+                     },
+                     {
+                         "id":  "UT_WIPE_002",
+                         "module":  "雨刮管理",
+                         "file":  "雨刮管理_单元测试.xlsx",
+                         "chapter":  "2",
+                         "title":  "洗涤泵请求",
+                         "fields":  {
+                                        "测试方法":  "等价类",
+                                        "前置条件":  "PowerMode = ON",
+                                        "测试步骤":  "1. 置 WashSwitchSts = Pressed，调用 Wash_PumpCtrl；2. 置 WashSwitchSts = Released，调用",
+                                        "预期结果":  "1. WashPumpReq = On；2. WashPumpReq = Off"
+                                    },
+                         "upstream":  [
+                                          "DD_WIPE_002"
+                                      ],
+                         "row":  5
+                     }
+                 ],
+    "files":  [
+                  {
+                      "key":  "",
+                      "name":  "05_SWE3_DD\\CR_CR-DEMO-01_r02.xlsx",
+                      "sha256":  "C2CCCFD5EFC56A062634785E80BACFDC6A1E81E02067FEA42E4DF04DBF858334",
+                      "kind":  "SWE.3 CR 表"
+                  }
+              ],
+    "sources":  [
+
+                ],
+    "warnings":  [
+
+                 ],
+    "prompt_files":  [
+                         {
+                             "file":  "common/prompts/vstep.md",
+                             "sha256":  "8d58390c8f29d8043f04b11f2192b4f20504239e2722ee2b8c76cb9b789f21da"
+                         },
+                         {
+                             "file":  "prompts/common/swe4.md",
+                             "sha256":  "b172c0bab005ca1c5b652a2d52ffc5ee1e42f823955226ac4d3a749a5aee8827"
+                         },
+                         {
+                             "file":  "（字段说明与回复格式）",
+                             "sha256":  "96e180dd6b6a6764d43344e1b71e45db587d64e05481f542d4f7ef1d0d43ffc1"
+                         },
+                         {
+                             "file":  "prompts/project/10-单元测试约定.md",
+                             "sha256":  "c1ee085edfcab599cd8f8eb86a10e19a1277bdad7536c7240c8bf07e31a72013"
+                         }
+                     ],
+    "reserved":  [
+
+                 ],
+    "previous_register":  null,
+    "pr_answers":  [
+
+                   ],
+    "inputs_revised":  false
+}

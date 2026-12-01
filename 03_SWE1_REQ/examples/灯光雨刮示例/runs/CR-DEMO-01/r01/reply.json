@@ -1,0 +1,184 @@
+{
+    "changes":  [
+                    {
+                        "key":  "C-LAMP-OPEN-TIME",
+                        "op":  "change",
+                        "module":  "灯光管理",
+                        "target":  "SW_REQ_LAMP_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "text":  "当 LowBeamDiagSts 持续为 Open 达 200 ms 时，中间层应置位近光灯开路故障标志 LowBeamOpenFault。",
+                        "criterion":  "分别使 LowBeamDiagSts 持续为 Open 短于和长于 200 ms：前者 LowBeamOpenFault 不置位，后者置位。",
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_EXTL_002 的开路故障判定时间由 100 ms 改为 200 ms。",
+                        "impact":  "仅调整判定时间参数；SW_REQ_LAMP_003 的故障指示处理不变；SWE.6 中开路诊断的测试用例需按 200 ms 更新。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_EXTL_002",
+                                     "D01-R0005",
+                                     "D01-R0006"
+                                 ]
+                    },
+                    {
+                        "key":  "C-LAMP-DOME-OFF",
+                        "op":  "change",
+                        "module":  "灯光管理",
+                        "target":  "SW_REQ_LAMP_004",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "text":  "当 PowerMode 为 ON 或 OFF 且任一 DoorAjarSts 由 Closed 变为 Open 时，中间层应发送 DomeLampReq = On。",
+                        "criterion":  "分别在 PowerMode = ON 和 PowerMode = OFF 下将任一 DoorAjarSts 由 Closed 置为 Open，检查 DomeLampReq 均为 On。",
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_INTL_001 将开门点亮顶灯扩展到电源模式 OFF。",
+                        "impact":  "电源 OFF 时中间层需保持运行以处理车门信号，影响休眠策略；与新增的 OFF 模式顶灯超时熄灭配合。",
+                        "confidence":  "高",
+                        "attention":  "电源 OFF 时本软件需保持运行，请确认与网络管理、休眠策略一致。",
+                        "refs":  [
+                                     "SYS_REQ_INTL_001",
+                                     "D01-R0002",
+                                     "D01-R0008",
+                                     "D01-R0009"
+                                 ]
+                    },
+                    {
+                        "key":  "C-LAMP-DOME-TIMEOUT",
+                        "op":  "add",
+                        "module":  "灯光管理",
+                        "target":  "",
+                        "chapter":  "2.1",
+                        "chapter_title":  "",
+                        "title":  "OFF 模式顶灯超时熄灭",
+                        "text":  "当 PowerMode 为 OFF 且 DomeLampReq 因车门打开已持续为 On 达 10 min 时，中间层应发送 DomeLampReq = Off。",
+                        "criterion":  "PowerMode = OFF 下打开任一车门并保持打开，检查 DomeLampReq 持续为 On 10 min 后变为 Off。",
+                        "upstream":  [
+                                         "SYS_REQ_INTL_003"
+                                     ],
+                        "attributes":  {
+                                           "需求类型":  "功能",
+                                           "安全等级":  "QM"
+                                       },
+                        "why":  "SYS_REQ_INTL_003 新增：电源 OFF 时顶灯因车门打开点亮 10 min 后自动熄灭。",
+                        "impact":  "新增 10 min 计时；作用于 SW_REQ_LAMP_004 的输出 DomeLampReq；SWE.6 需新增测试用例。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_INTL_003",
+                                     "D01-R0009"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-WASH-START",
+                        "op":  "change",
+                        "module":  "雨刮管理",
+                        "target":  "SW_REQ_WIPE_003",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "text":  "当 WashSwitchSts 持续为 Pressed 达 0.5 s 以上且 PowerMode 为 ON 时，中间层应发送 WashPumpReq = On。",
+                        "criterion":  "PowerMode = ON 时，分别使 WashSwitchSts 为 Pressed 持续短于和长于 0.5 s：前者 WashPumpReq 保持 Off，后者变为 On。",
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_WIPE_003 增加「持续按下 0.5 s 以上」的启动条件。",
+                        "impact":  "洗涤开关增加 0.5 s 持续判断；新增的洗涤同步刮刷以本条输出为前提；SWE.6 对应测试用例需更新。",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_003",
+                                     "D01-R0012",
+                                     "D01-R0015"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-WASH-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "1.2",
+                        "chapter_title":  "",
+                        "title":  "洗涤同步刮刷请求",
+                        "text":  "当中间层因洗涤开关发送 WashPumpReq = On 时，中间层应同时发送 WiperMotorReq = Low，直至 WashSwitchSts 变为 Released。",
+                        "criterion":  "PowerMode = ON 时使 WashSwitchSts 持续为 Pressed 超过 0.5 s，检查 WashPumpReq = On 期间 WiperMotorReq = Low，WashSwitchSts 变为 Released 时结束同步刮刷。",
+                        "upstream":  [
+                                         "SYS_REQ_WIPE_004"
+                                     ],
+                        "attributes":  {
+                                           "需求类型":  "功能",
+                                           "安全等级":  "QM"
+                                       },
+                        "why":  "SYS_REQ_WIPE_004 新增：洗涤泵因洗涤开关启动时同时低速刮刷。",
+                        "impact":  "与 SW_REQ_WIPE_001、SW_REQ_WIPE_002 共用输出 WiperMotorReq，多个请求同时存在时的优先级需在 SWE.2 中确定；SWE.6 需新增测试用例。",
+                        "confidence":  "中",
+                        "attention":  "洗涤刮刷与雨刮开关高速档同时请求时的优先级，系统需求未规定，请在软件架构中确定或提 SYS.2 澄清。",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_004",
+                                     "D01-R0012",
+                                     "D01-R0014",
+                                     "D01-R0015"
+                                 ]
+                    },
+                    {
+                        "key":  "C-WIPE-AFTER-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "1.2",
+                        "chapter_title":  "",
+                        "title":  "洗涤后刮请求",
+                        "text":  "当洗涤同步刮刷期间 WashSwitchSts 变为 Released 时，中间层应保持 WiperMotorReq = Low，直至 WiperParkSts 再出现 3 次由 NotParked 变为 Parked，然后发送 WiperMotorReq = Off。",
+                        "criterion":  "洗涤同步刮刷中使 WashSwitchSts 变为 Released，模拟 WiperParkSts 3 次由 NotParked 变为 Parked，检查此前 WiperMotorReq 保持 Low，第 3 次后变为 Off。",
+                        "upstream":  [
+                                         "SYS_REQ_WIPE_005"
+                                     ],
+                        "attributes":  {
+                                           "需求类型":  "功能",
+                                           "安全等级":  "QM"
+                                       },
+                        "why":  "SYS_REQ_WIPE_005 新增：松开洗涤开关后继续低速刮刷 3 次并回到停止位。",
+                        "impact":  "以停止位信号 WiperParkSts 计数刮刷次数；SWE.6 需新增测试用例。",
+                        "confidence":  "中",
+                        "attention":  "按项目约定以 WiperParkSts 由 NotParked 变为 Parked 计 1 次刮刷，第 3 次回到停止位后停止，请确认。",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_005",
+                                     "D01-R0013",
+                                     "D01-R0014"
+                                 ]
+                    }
+                ],
+    "questions":  [
+                      {
+                          "key":  "Q-WIPE-INT-KNOB",
+                          "module":  "雨刮管理",
+                          "question":  "间歇旋钮档位由哪个输入信号提供？接口信号清单 V1.2 中只有 WiperSwitchSts = Int，没有旋钮档位信号。",
+                          "options":  "A. 新增输入信号 WiperIntKnobPos（取值 1–4）；B. 扩展 WiperSwitchSts 的取值为 Int1–Int4（仅供参考）",
+                          "impact":  "SYS_REQ_WIPE_006（间歇刮刷）暂缓分解：缺少间歇旋钮档位的输入信号。",
+                          "refs":  [
+                                       "SYS_REQ_WIPE_006",
+                                       "D01-R0011"
+                                   ]
+                      }
+                  ],
+    "other":  [
+                  {
+                      "kind":  "unchanged",
+                      "target":  "SW_REQ_LAMP_003",
+                      "why":  "故障指示请求只依赖开路故障标志；SYS_REQ_EXTL_002 中「请求仪表点亮灯光故障指示灯」未变。",
+                      "refs":  [
+                                   "SYS_REQ_EXTL_002",
+                                   "D01-R0007"
+                               ]
+                  }
+              ],
+    "resolved":  [
+
+                 ],
+    "handoff":  "本轮依据 SYS.2 CR-DEMO-01 的 7 条系统需求变化：变更 SW_REQ_LAMP_002、SW_REQ_LAMP_004、SW_REQ_WIPE_003，新增 OFF 模式顶灯超时熄灭、洗涤同步刮刷、洗涤后刮 3 条；SW_REQ_LAMP_003 不变。间歇刮刷缺少旋钮档位输入信号，已提 PR 暂缓。评审重点：洗涤刮刷与雨刮档位的输出优先级、以停止位信号计数刮刷次数。",
+    "token":  "ade43d0ed80f44e75cbe9a61e0af900c989a144c3d679773f6ab05c70c235958"
+}
