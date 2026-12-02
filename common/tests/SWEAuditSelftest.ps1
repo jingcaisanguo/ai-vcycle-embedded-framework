@@ -60,6 +60,11 @@ try{
     $ed=Join-Path $rd '工程证据';[void][IO.Directory]::CreateDirectory($ed);PutText (Join-Path $ed 'training.txt') '教学观测：19 / 20 次及模拟覆盖摘要，不是产品结果'
     $ev=@{build='BCM-Test-17';coverage=@{metric='branch';actual=84;artifact='training.txt'};points=@(@{id='before';testcase='UT_LAMP_002';outcome='通过';observation='教学：第19次不置位';artifact='training.txt'})}
     $ep=Join-Path $ed 'manifest.json';PutText $ep (JsonText $ev)
+    $ev.points[0].artifact='manifest.json';PutText $ep (JsonText $ev)
+    Refuses {& $cli report @a} '不能作为自身'
+    $ev.points[0].artifact='empty.txt';PutText (Join-Path $ed 'empty.txt') '';PutText $ep (JsonText $ev)
+    Refuses {& $cli report @a} '证据文件为空'
+    $ev.points[0].artifact='training.txt';PutText $ep (JsonText $ev)
     & $cli report @a|Out-Null;Check ((& $cli status @a).state -like '*未完成') '不能将未达标的结构覆盖当通过'
     $ev.coverage.actual=85;PutText $ep (JsonText $ev);& $cli report @a|Out-Null
     Check ((& $cli status @a).state -ceq '已有报告：通过') '真实判定逻辑的合成正例'

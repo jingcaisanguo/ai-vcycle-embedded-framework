@@ -72,6 +72,7 @@ function EngineeringArtifact($rd,$relative){
     $dir=Join-Path $rd '工程证据';$path=Join-Path $dir $relative
     if(![IO.File]::Exists($path)){throw [IO.FileNotFoundException]::new("工程证据文件不存在：$relative",$path)}
     $node=Get-Item -LiteralPath $path
+    if(!$node.Length){throw "工程证据文件为空：$relative"}
     while($node -and $node.FullName -ine $rd){
         if($node.Attributes -band [IO.FileAttributes]::ReparsePoint){throw "工程证据不跟随重解析点：$relative"}
         $node=if($node -is [IO.DirectoryInfo]){$node.Parent}else{$node.Directory}
@@ -88,6 +89,7 @@ function ReadEngineeringEvidence($rd){
     foreach($n in 'points','integrations'){if($ev.PSObject.Properties[$n] -and $ev.$n -isnot [array]){throw "工程证据 $n 须为数组"}}
     foreach($row in @(Arr $ev.coverage)+@(Arr $ev.points)+@(Arr $ev.integrations)){
         Need $row @('artifact') '工程证据'
+        if($row.artifact -ieq 'manifest.json'){throw '工程证据清单不能作为自身的原始观测或覆盖率附件'}
         if(!$hashes.Contains($row.artifact)){$hashes[$row.artifact]=EngineeringArtifact $rd $row.artifact}
     }
     @{data=$ev;fingerprint=(HashText (CJ $hashes))}
@@ -102,7 +104,10 @@ function EngineeringPointPlan($points,$accepted,$executionRows){
     foreach($p in $points){
         $id=$p.testcase
         $candidate=@($accepted|Where-Object key -CEQ $id)
-        if($candidate.Count){$id=$candidate[0].id}
+        if($candidate.Count){
+            if($candidate[0].id -cne $id -and @($executionRows|Where-Object id -CEQ $id).Count){throw "判定点 $($p.id) 的用例标识同时对应另一行的草案键与正式 ID：$id"}
+            $id=$candidate[0].id
+        }
         $row=@($executionRows|Where-Object id -CEQ $id)
         if($row.Count -ne 1 -or @(SplitIds $row[0].up) -cnotcontains $p.upstream){throw "判定点 $($p.id) 未映射到实际采纳且追溯 $($p.upstream) 的本轮执行用例：$id"}
         [ordered]@{id=$p.id;upstream=$p.upstream;criterion=$p.criterion;testcase=$id}
