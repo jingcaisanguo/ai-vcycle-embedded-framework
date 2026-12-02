@@ -1,0 +1,20 @@
+{
+  "code": "SYS4", "step": "SYS.4", "title": "系统集成测试", "dir": "09_SYS4_IT", "script": "sys4.ps1", "skill": "sys4-it", "version": "SYS4-v2",
+  "kind": "test", "item": "系统集成测试用例", "sheet": "系统集成测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "上游架构",
+  "type_field": "", "baseline_template": "系统集成测试规范_模板.xlsx",
+  "fields": [
+    {"name": "测试方法", "values": ["接口测试", "时序测试", "故障注入"], "configurable": true, "required": true, "width": 10},
+    {"name": "测试环境", "values": ["台架", "HIL", "实车"], "configurable": true, "required": true, "width": 8},
+    {"name": "前置条件", "width": 30, "hint": "执行前的状态与初始设置；没有时写空字符串"},
+    {"name": "测试步骤", "main": true, "required": true, "width": 52, "hint": "按编号写操作或激励及其取值、持续时间"},
+    {"name": "预期结果", "required": true, "lint": true, "width": 46, "hint": "与测试步骤编号对应、可观察可判定的结果（信号取值、时间及允差）"}
+  ],
+  "upstream": {"format": "SYS3", "name": "系统架构", "types": ["接口", "动态行为"], "required": true},
+  "context": {"format": "SYS2", "name": "系统需求"},
+  "example": {
+    "key": "C-SYIT-PARK", "module": "雨刮", "title": "停止位反馈接口",
+    "fields": {"测试方法": "接口测试", "测试环境": "台架", "前置条件": "ZCU 与雨刮电机按整车线束连接，电源 ON", "测试步骤": "1. 雨刮开关置低速档，记录停止位开关信号与 ZCU 采集值；2. 雨刮开关置 Off", "预期结果": "1. 每次刮刷 ZCU 采集到 1 次由 NotParked 变为 Parked；2. 雨刮回到停止位后停止"},
+    "upstream": ["SYS_ARC_WIPE_010"], "refs": ["SYS_ARC_WIPE_010"],
+    "question_key": "Q-SYIT-BENCH", "question": "台架是否具备雨刮电机负载与停止位开关？", "question_refs": ["SYS_ARC_WIPE_010"]
+  }
+}

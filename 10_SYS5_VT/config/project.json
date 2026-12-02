@@ -1,0 +1,39 @@
+{
+  "project": "",
+  "variant": "",
+  "baseline_version": "",
+  "software": "",
+  "ai_environment": "",
+  "ai": {
+    "mode": "manual",
+    "url": "",
+    "model": "",
+    "api_key_env": "SYS5_AI_KEY",
+    "auth_header": "Authorization",
+    "auth_prefix": "Bearer ",
+    "proxy": "system",
+    "temperature": 0,
+    "json_mode": false,
+    "timeout_sec": 600,
+    "max_repair": 2,
+    "split": "auto",
+    "split_threshold_chars": 80000
+  },
+  "upstream": {
+    "dir": "",
+    "files": ["灯光_系统需求.xlsx", "雨刮_系统需求.xlsx"],
+    "prefixes": [],
+    "exclude": {},
+    "cr_dir": "../01_SYS2_REQ/runs"
+  },
+  "baseline_dir": "",
+  "modules": [
+    {"name": "灯光", "prefix": "SYQT_LAMP_", "digits": 3, "start": 1, "baseline_file": "灯光_系统合格性测试.xlsx", "description": "灯光系统需求的系统合格性测试用例"},
+    {"name": "雨刮", "prefix": "SYQT_WIPE_", "digits": 3, "start": 1, "baseline_file": "雨刮_系统合格性测试.xlsx", "description": "雨刮系统需求的系统合格性测试用例"}
+  ],
+  "field_values": {
+    "测试方法": ["需求测试", "边界值", "故障注入", "环境与耐久"],
+    "测试环境": ["实车", "HIL", "台架"]
+  },
+  "attributes": []
+}

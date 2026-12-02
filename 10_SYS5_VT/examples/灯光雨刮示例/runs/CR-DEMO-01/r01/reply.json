@@ -1,0 +1,177 @@
+{
+    "changes":  [
+                    {
+                        "key":  "C-SYQT-OPEN",
+                        "op":  "change",
+                        "module":  "灯光",
+                        "target":  "SYQT_LAMP_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "近光灯开路诊断门限",
+                        "fields":  {
+                                       "测试方法":  "边界值",
+                                       "测试步骤":  "1. 断开左近光灯负载 150 ms 后恢复；2. 断开左近光灯负载并保持 250 ms",
+                                       "预期结果":  "1. 不判定故障，仪表灯光故障指示灯不点亮；2. 判定近光灯开路故障，仪表灯光故障指示灯点亮"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_EXTL_002 的开路判定时间由 100 ms 改为 200 ms，验收准则改为门限两侧分别检查。",
+                        "impact":  "无",
+                        "confidence":  "中",
+                        "attention":  "门限两侧取 150 ms／250 ms，请确认 HIL 负载断开的时间控制精度。",
+                        "refs":  [
+                                     "SYS_REQ_EXTL_002"
+                                 ]
+                    },
+                    {
+                        "key":  "C-SYQT-DOOR-OFF",
+                        "op":  "change",
+                        "module":  "灯光",
+                        "target":  "SYQT_LAMP_003",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+                                       "前置条件":  "所有车门关闭，顶灯熄灭",
+                                       "测试步骤":  "1. 电源 ON 时打开任一车门；2. 关闭所有车门，待顶灯熄灭后将电源置 OFF，再打开任一车门",
+                                       "预期结果":  "1. 顶灯点亮；2. 顶灯点亮"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_INTL_001 的条件由电源 ON 扩展为 ON 或 OFF，需增加电源 OFF 下的检查。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_INTL_001"
+                                 ]
+                    },
+                    {
+                        "key":  "C-SYQT-DOME-TIMEOUT",
+                        "op":  "add",
+                        "module":  "灯光",
+                        "target":  "",
+                        "chapter":  "2.1",
+                        "chapter_title":  "",
+                        "title":  "OFF 模式顶灯自动熄灭",
+                        "fields":  {
+                                       "测试方法":  "需求测试",
+                                       "测试环境":  "实车",
+                                       "前置条件":  "电源 OFF，所有车门关闭",
+                                       "测试步骤":  "1. 打开任一车门并保持打开；2. 从顶灯点亮起计时",
+                                       "预期结果":  "1. 顶灯点亮；2. 顶灯持续点亮 10 min（允差 ±12 s）后自动熄灭"
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_INTL_003"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增系统需求 SYS_REQ_INTL_003；允差按整车测试规范取 ±2 %。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_INTL_003"
+                                 ]
+                    },
+                    {
+                        "key":  "C-SYQT-WASH-DEB",
+                        "op":  "change",
+                        "module":  "雨刮",
+                        "target":  "SYQT_WIPE_003",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "洗涤喷水按压时长",
+                        "fields":  {
+                                       "测试方法":  "边界值",
+                                       "测试环境":  "HIL",
+                                       "测试步骤":  "1. 按下洗涤开关 0.3 s 后松开；2. 按下洗涤开关并保持 1 s",
+                                       "预期结果":  "1. 洗涤泵不启动；2. 洗涤泵启动喷水"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "SYS_REQ_WIPE_003 增加了持续按下 0.5 s 以上的条件。",
+                        "impact":  "无",
+                        "confidence":  "中",
+                        "attention":  "按压时长需要精确控制，暂选 HIL，请确认是否改在台架上用实物洗涤泵执行。",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_003"
+                                 ]
+                    },
+                    {
+                        "key":  "C-SYQT-WIPE-INT",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1.1",
+                        "chapter_title":  "",
+                        "title":  "间歇刮刷",
+                        "fields":  {
+                                       "测试方法":  "需求测试",
+                                       "测试环境":  "实车",
+                                       "前置条件":  "电源 ON，挡风玻璃湿润",
+                                       "测试步骤":  "1. 雨刮开关置间歇档、间歇旋钮置 1 档，测量相邻两次刮刷起始的间隔；2. 依次将间歇旋钮置 2、3、4 档，重复步骤 1",
+                                       "预期结果":  "1. 间隔为 8 s（允差 ±0.5 s）；2. 间隔依次为 6 s、4 s、2 s（允差 ±0.5 s）"
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_WIPE_006"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增系统需求 SYS_REQ_WIPE_006。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_006"
+                                 ]
+                    },
+                    {
+                        "key":  "C-SYQT-WASH-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮",
+                        "target":  "",
+                        "chapter":  "1.2",
+                        "chapter_title":  "",
+                        "title":  "洗涤联动刮刷与后刮",
+                        "fields":  {
+                                       "测试方法":  "需求测试",
+                                       "测试环境":  "实车",
+                                       "前置条件":  "电源 ON，雨刮开关 Off，洗涤液充足",
+                                       "测试步骤":  "1. 按下洗涤开关并保持 2 s；2. 松开洗涤开关",
+                                       "预期结果":  "1. 洗涤泵喷水期间雨刮以低速连续刮刷；2. 雨刮继续以低速刮刷 3 次后回到停止位"
+                                   },
+                        "upstream":  [
+                                         "SYS_REQ_WIPE_004",
+                                         "SYS_REQ_WIPE_005"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增系统需求 SYS_REQ_WIPE_004、SYS_REQ_WIPE_005，在同一操作序列中验证。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "SYS_REQ_WIPE_004",
+                                     "SYS_REQ_WIPE_005"
+                                 ]
+                    }
+                ],
+    "questions":  [
+
+                  ],
+    "other":  [
+
+              ],
+    "resolved":  [
+
+                 ],
+    "handoff":  "本轮修改 3 条、新增 3 条用例：近光灯开路与洗涤按压改为门限两侧的边界值测试，开门点亮顶灯增加电源 OFF 的检查，新增 OFF 模式顶灯超时、间歇刮刷、洗涤联动刮刷与后刮用例。允差按整车测试规范取值。建议重点核对 SYQT_WIPE_003 的测试环境。",
+    "token":  "217f815607aaf2d0b9df196285def5c404feda9ad40f33e9a72d856929fb7652"
+}

@@ -1,0 +1,20 @@
+{
+  "code": "SYS5", "step": "SYS.5", "title": "系统合格性测试", "dir": "10_SYS5_VT", "script": "sys5.ps1", "skill": "sys5-qt", "version": "SYS5-v2",
+  "kind": "test", "item": "系统合格性测试用例", "sheet": "系统合格性测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "上游需求",
+  "type_field": "", "baseline_template": "系统合格性测试规范_模板.xlsx",
+  "fields": [
+    {"name": "测试方法", "values": ["需求测试", "边界值", "故障注入", "环境与耐久"], "configurable": true, "required": true, "width": 10},
+    {"name": "测试环境", "values": ["实车", "HIL", "台架"], "configurable": true, "required": true, "width": 8},
+    {"name": "前置条件", "width": 30, "hint": "执行前的状态与初始设置；没有时写空字符串"},
+    {"name": "测试步骤", "main": true, "required": true, "width": 52, "hint": "按编号写操作或激励及其取值、持续时间"},
+    {"name": "预期结果", "required": true, "lint": true, "width": 46, "hint": "与测试步骤编号对应、可观察可判定的结果（信号取值、时间及允差）"}
+  ],
+  "upstream": {"format": "SYS2", "name": "系统需求", "required": true},
+  "context": null,
+  "example": {
+    "key": "C-SYQT-WIPE-INT", "module": "雨刮", "title": "间歇刮刷间隔",
+    "fields": {"测试方法": "需求测试", "测试环境": "实车", "前置条件": "电源 ON，挡风玻璃湿润", "测试步骤": "1. 雨刮开关置间歇档、间歇旋钮置 1 档，测量相邻两次刮刷起始的间隔；2. 依次置 2、3、4 档重复步骤 1", "预期结果": "1. 间隔为 8 s（允差 ±0.5 s）；2. 间隔依次为 6 s、4 s、2 s（允差 ±0.5 s）"},
+    "upstream": ["SYS_REQ_WIPE_006"], "refs": ["SYS_REQ_WIPE_006"],
+    "question_key": "Q-SYQT-TOL", "question": "间歇时间的整车测试允差取多少？", "question_refs": ["SYS_REQ_WIPE_006"]
+  }
+}

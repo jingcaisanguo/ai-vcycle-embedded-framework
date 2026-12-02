@@ -1,0 +1,26 @@
+{
+  "code": "SYS3", "step": "SYS.3", "title": "系统架构设计", "dir": "02_SYS3_ARCH", "script": "sys3.ps1", "skill": "sys3-arch", "version": "SYS3-v2",
+  "kind": "design", "item": "系统架构条目", "sheet": "系统架构", "id_col": "系统架构ID", "cr_id_col": "系统架构ID", "up_col": "上游需求",
+  "type_field": "类型", "baseline_template": "系统架构基线_模板.xlsx",
+  "fields": [
+    {"name": "类型", "values": ["系统元素", "接口", "动态行为"], "required": true, "width": 10,
+     "hint": "系统元素：控制器、软件、硬件、传感器、执行器、外部系统；接口：系统元素之间传递的信号、数据或能量；动态行为：跨元素的时序、状态切换或工作模式"},
+    {"name": "元素类别", "types": ["系统元素"], "values": ["控制器", "软件", "硬件", "传感器", "执行器", "外部系统"], "configurable": true, "required": true, "width": 10},
+    {"name": "描述", "main": true, "required": true, "lint": true, "width": 56,
+     "hint": "系统元素写职责与边界；接口写传递的内容与作用；动态行为写触发条件、步骤与时序"},
+    {"name": "提供方", "types": ["接口", "动态行为"], "ref": {"types": ["系统元素"]}, "required": true, "width": 18,
+     "hint": "接口：发送或提供该接口的系统元素；动态行为：主导该行为的系统元素"},
+    {"name": "使用方", "types": ["接口"], "ref": {"types": ["系统元素"], "multi": true}, "required": true, "width": 22,
+     "hint": "接收或使用该接口的系统元素"},
+    {"name": "接口定义", "types": ["接口"], "required": true, "width": 40,
+     "hint": "接口介质与内容，如「车身 CAN：PowerMode（OFF／ACC／ON），周期 100 ms」「硬线：停止位开关 Parked／NotParked」"}
+  ],
+  "upstream": {"format": "SYS2", "name": "系统需求", "required": false},
+  "context": null,
+  "example": {
+    "key": "C-WIPE-PARK-IF", "module": "雨刮", "title": "停止位反馈",
+    "fields": {"类型": "接口", "描述": "雨刮电机停止位开关状态反馈，用于刮刷计次与回位判断。", "提供方": "SYS_ARC_WIPE_003", "使用方": "SYS_ARC_COM_001", "接口定义": "硬线：停止位开关 Parked／NotParked"},
+    "upstream": ["SYS_REQ_WIPE_005", "SYS_REQ_WIPE_006"], "refs": ["SYS_REQ_WIPE_005", "SYS_REQ_WIPE_006"],
+    "question_key": "Q-WIPE-KNOB-IF", "question": "间歇旋钮档位以何种方式输入 ZCU？", "question_refs": ["SYS_REQ_WIPE_006"]
+  }
+}

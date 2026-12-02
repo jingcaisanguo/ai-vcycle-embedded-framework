@@ -14,6 +14,8 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
 
 ## 0. 定位工程与执行命令
 
+若项目使用外置数据工作区，在下述每个步骤命令追加 `-Workspace <项目根>`，输入、回复与产物路径均相对该工作区的步骤目录。共享配置在项目根 `project.json`；跨步骤推进与显式发布见[项目工作区操作](../../../docs/02-项目工作区.md)，不要代替评审人确认或签名。
+
 - 工程目录是同时包含 `sys2.ps1`、`config/project.json`、`prompts/common/sys2.md` 的目录，在本仓库中是 `01_SYS2_REQ/`（相对仓库根目录）。项目只复制了该目录时，在工作区中查找 `sys2.ps1` 所在目录；有多个时先问用户用哪一个。以下路径都相对工程目录。
 - 所有命令在工程目录下执行（Windows PowerShell 5.1；在 PowerShell 7 终端中运行时，脚本会自动转交 Windows PowerShell）：
 
@@ -102,4 +104,5 @@ argument-hint: '[CR 编号，如 CR-012] [分析／续跑／查看结果／合�
 ## 参考
 
 - [方法论](../../../01_SYS2_REQ/docs/00-方法论.md)、[项目接入配置](../../../01_SYS2_REQ/docs/01-项目接入配置.md)、[执行与续跑](../../../01_SYS2_REQ/docs/03-执行与续跑.md)、[CR 与 PR 表说明](../../../01_SYS2_REQ/docs/04-CR与PR表说明.md)、[固化项与标准格式](../../../01_SYS2_REQ/docs/07-固化项与标准格式.md)、[在 VS Code 中使用](../../../01_SYS2_REQ/docs/08-在VSCode中使用Copilot智能体.md)
+- 下一步：[SYS.3 系统架构设计](../sys3-arch/SKILL.md)；[SWE.1 软件需求分析](../swe1-req/SKILL.md)；[SYS.5 系统合格性测试](../sys5-qt/SKILL.md)（下游用同一 CR 编号运行时自动找到本步骤已合入的 CR 表）
 - 完整示例：`01_SYS2_REQ/examples/灯光雨刮示例/`

@@ -1,0 +1,22 @@
+{
+  "code": "SWE3", "step": "SWE.3", "title": "软件详细设计", "dir": "05_SWE3_DD", "script": "swe3.ps1", "skill": "swe3-dd", "version": "SWE3-v2",
+  "kind": "design", "item": "软件单元", "sheet": "详细设计", "id_col": "单元ID", "cr_id_col": "单元ID", "up_col": "上游架构",
+  "type_field": "", "baseline_template": "详细设计基线_模板.xlsx",
+  "fields": [
+    {"name": "函数原型", "required": true, "width": 34, "hint": "实际实现入口（如 C 函数原型、Runnable、BSW 回调或生成符号）；无实现依据时提问，不虚构签名"},
+    {"name": "调用时机", "required": true, "width": 16, "hint": "如「10 ms 周期」「初始化时」「WashSwitchSts 变化时」"},
+    {"name": "输入", "required": true, "width": 28, "hint": "读取的信号、变量和参数名，用「、」分隔"},
+    {"name": "输出", "required": true, "width": 24, "hint": "写出的信号和变量名，用「、」分隔"},
+    {"name": "处理逻辑", "main": true, "required": true, "lint": true, "width": 64,
+     "hint": "按编号步骤写判断与处理；计时写成计数器与调用周期，引用「参数」中的名称；包含初始化与条件不满足时的处理"},
+    {"name": "参数", "width": 30, "hint": "本单元使用的标定量或常量：名称 = 取值（含单位与换算），多个用「；」分隔；没有时写空字符串"}
+  ],
+  "upstream": {"format": "SWE2", "name": "软件架构", "types": ["软件组件", "动态行为"], "required": true},
+  "context": {"format": "SWE1", "name": "软件需求"},
+  "example": {
+    "key": "C-WIPE-INT-UNIT", "module": "雨刮管理", "title": "间歇刮刷控制",
+    "fields": {"函数原型": "void Wiper_IntervalCtrl(void)", "调用时机": "10 ms 周期", "输入": "WiperSwitchSts、PowerMode、WiperIntKnobPos、WiperParkSts", "输出": "WiperIntReq", "处理逻辑": "1. 若 PowerMode 不为 ON 或 WiperSwitchSts 不为 Int，计数器清零，WiperIntReq = Off；2. ……", "参数": "WIPER_INT_T1 = 800（8 s／10 ms）"},
+    "upstream": ["SWA_WIPE_001"], "refs": ["SWA_WIPE_001", "SW_REQ_WIPE_006"],
+    "question_key": "Q-WIPE-KNOB-CHANGE", "question": "间歇等待途中旋钮档位变化时，新的间歇时间从何时起算？", "question_refs": ["SWA_WIPE_001"]
+  }
+}

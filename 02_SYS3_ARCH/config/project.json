@@ -1,0 +1,39 @@
+{
+  "project": "",
+  "variant": "",
+  "baseline_version": "",
+  "software": "",
+  "ai_environment": "",
+  "ai": {
+    "mode": "manual",
+    "url": "",
+    "model": "",
+    "api_key_env": "SYS3_AI_KEY",
+    "auth_header": "Authorization",
+    "auth_prefix": "Bearer ",
+    "proxy": "system",
+    "temperature": 0,
+    "json_mode": false,
+    "timeout_sec": 600,
+    "max_repair": 2,
+    "split": "auto",
+    "split_threshold_chars": 80000
+  },
+  "upstream": {
+    "dir": "",
+    "files": ["灯光_系统需求.xlsx", "雨刮_系统需求.xlsx"],
+    "prefixes": [],
+    "exclude": {},
+    "cr_dir": "../01_SYS2_REQ/runs"
+  },
+  "baseline_dir": "",
+  "modules": [
+    {"name": "公共", "prefix": "SYS_ARC_COM_", "digits": 3, "start": 1, "baseline_file": "公共_系统架构.xlsx", "description": "ZCU 平台与公共元素：控制器、中间层软件、外部 ECU 及公共接口"},
+    {"name": "灯光", "prefix": "SYS_ARC_LAMP_", "digits": 3, "start": 1, "baseline_file": "灯光_系统架构.xlsx", "description": "灯光相关的开关、灯具及其接口与动态行为"},
+    {"name": "雨刮", "prefix": "SYS_ARC_WIPE_", "digits": 3, "start": 1, "baseline_file": "雨刮_系统架构.xlsx", "description": "雨刮与洗涤相关的开关、电机、洗涤泵及其接口与动态行为"}
+  ],
+  "field_values": {
+    "元素类别": ["控制器", "软件", "硬件", "传感器", "执行器", "外部系统"]
+  },
+  "attributes": []
+}

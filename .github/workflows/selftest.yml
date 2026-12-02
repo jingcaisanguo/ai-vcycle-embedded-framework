@@ -6,13 +6,28 @@ on:
   pull_request:
 
 jobs:
-  sys2:
-    name: 01_SYS2_REQ 自检
+  workflow:
+    name: 工作区端到端验收
     runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & ".\common\tests\WorkflowSelftest.ps1"
+          & ".\common\tests\SWEAuditSelftest.ps1"
+  selftest:
+    name: ${{ matrix.step }} 自检
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        step: [01_SYS2_REQ, 02_SYS3_ARCH, 03_SWE1_REQ, 04_SWE2_ARCH, 05_SWE3_DD, 06_SWE4_UT, 07_SWE5_IT, 08_SWE6_VT, 09_SYS4_IT, 10_SYS5_VT]
     steps:
       - uses: actions/checkout@v4
       - name: 运行自检（Windows PowerShell 5.1）
         shell: powershell
+        # 内联脚本会被存成无 BOM 的临时 .ps1，PowerShell 5.1 按 ANSI 读取，脚本中只用 ASCII 字符
         run: |
           $ErrorActionPreference = 'Stop'
-          & .\01_SYS2_REQ\tools\selftest.ps1
+          & ".\${{ matrix.step }}\tools\selftest.ps1"

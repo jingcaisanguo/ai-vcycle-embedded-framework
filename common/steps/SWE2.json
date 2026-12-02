@@ -1,0 +1,26 @@
+{
+  "code": "SWE2", "step": "SWE.2", "title": "软件架构设计", "dir": "04_SWE2_ARCH", "script": "swe2.ps1", "skill": "swe2-arch", "version": "SWE2-v2",
+  "kind": "design", "item": "软件架构条目", "sheet": "软件架构", "id_col": "软件架构ID", "cr_id_col": "软件架构ID", "up_col": "上游需求",
+  "type_field": "类型", "baseline_template": "软件架构基线_模板.xlsx",
+  "fields": [
+    {"name": "类型", "values": ["软件组件", "接口", "动态行为"], "required": true, "width": 10,
+     "hint": "软件组件：可独立设计和集成的软件部分（含作为接口端点的 BSW 服务）；接口：组件之间或组件与 BSW、通信之间传递的信号或服务；动态行为：跨组件的时序、仲裁、状态机或任务调度"},
+    {"name": "所在层", "types": ["软件组件"], "values": ["应用层", "中间层", "BSW"], "configurable": true, "required": true, "width": 10},
+    {"name": "描述", "main": true, "required": true, "lint": true, "width": 56,
+     "hint": "软件组件写职责、边界与运行周期；接口写传递的内容与作用；动态行为写触发条件、处理规则与时序"},
+    {"name": "提供方", "types": ["接口", "动态行为"], "ref": {"types": ["软件组件"]}, "required": true, "width": 18,
+     "hint": "接口：发送或提供该接口的软件组件；动态行为：负责该行为的软件组件"},
+    {"name": "使用方", "types": ["接口"], "ref": {"types": ["软件组件"], "multi": true}, "required": true, "width": 22,
+     "hint": "接收或使用该接口的软件组件"},
+    {"name": "接口定义", "types": ["接口"], "required": true, "width": 44,
+     "hint": "信号名与取值（或数据类型、范围、单位），以及周期或触发方式，如「WiperParkSts：Parked／NotParked，10 ms」"}
+  ],
+  "upstream": {"format": "SWE1", "name": "软件需求", "required": false},
+  "context": null,
+  "example": {
+    "key": "C-WASH-WIPE-IF", "module": "雨刮管理", "title": "洗涤刮刷请求",
+    "fields": {"类型": "接口", "描述": "洗涤控制向雨刮控制请求洗涤同步刮刷与后刮。", "提供方": "SWA_WIPE_002", "使用方": "SWA_WIPE_001", "接口定义": "WashWipeReq：Off／On（组件间内部信号，10 ms）"},
+    "upstream": ["SW_REQ_WIPE_004", "SW_REQ_WIPE_005"], "refs": ["SW_REQ_WIPE_004", "SW_REQ_WIPE_005"],
+    "question_key": "Q-WIPE-ARB", "question": "雨刮开关与洗涤同时请求雨刮电机时，WiperMotorReq 按什么规则仲裁？", "question_refs": ["SW_REQ_WIPE_004"]
+  }
+}

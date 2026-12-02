@@ -1,0 +1,229 @@
+{
+    "changes":  [
+                    {
+                        "key":  "C-UT-LAMP-OPEN",
+                        "op":  "change",
+                        "module":  "灯光管理",
+                        "target":  "UT_LAMP_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "",
+                        "fields":  {
+                                       "测试步骤":  "1. 置 LowBeamDiagSts = Open，连续调用 LampExt_OpenDiag 19 次；2. 再调用 1 次；3. 置 LowBeamDiagSts = Normal 调用 1 次，再置 Open 调用 1 次"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "DD_LAMP_002 的参数 LAMP_OPEN_DEB_CNT 由 10 改为 20。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "DD_LAMP_002"
+                                 ]
+                    },
+                    {
+                        "key":  "C-UT-DOME-OFF",
+                        "op":  "change",
+                        "module":  "灯光管理",
+                        "target":  "UT_LAMP_004",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "开门点亮顶灯（ON／OFF）",
+                        "fields":  {
+                                       "测试方法":  "等价类",
+                                       "测试步骤":  "1. 置 PowerMode = ON，将 1 号门 DoorAjarSts 置为 Open，调用 LampInt_DomeCtrl；2. 恢复前置条件，置 PowerMode = OFF，将 1 号门 DoorAjarSts 置为 Open，调用；3. 恢复前置条件，置 PowerMode = ACC，将 1 号门 DoorAjarSts 置为 Open，调用",
+                                       "预期结果":  "1. DomeLampReq = On，DomeLampDuty = 100 %；2. DomeLampReq = On，DomeLampDuty = 100 %；3. DomeLampReq = Off，DomeLampDuty = 0 %"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "DD_LAMP_004 的点亮条件由 PowerMode 为 ON 扩展为 ON 或 OFF。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "DD_LAMP_004"
+                                 ]
+                    },
+                    {
+                        "key":  "C-UT-DOME-TIMEOUT",
+                        "op":  "add",
+                        "module":  "灯光管理",
+                        "target":  "",
+                        "chapter":  "2",
+                        "chapter_title":  "",
+                        "title":  "OFF 超时计数边界",
+                        "fields":  {
+                                       "测试方法":  "边界值",
+                                       "前置条件":  "PowerMode = OFF，DomeLampReq = On，DomeLampDuty = 100 %，超时计数器为 0",
+                                       "测试步骤":  "1. 连续调用 LampInt_DomeTimeout 59999 次；2. 再调用 1 次；3. 置 PowerMode = ON、DomeLampReq = On，调用 1 次",
+                                       "预期结果":  "1. DomeLampReq = On；2. DomeLampReq = Off，DomeLampDuty = 0 %，超时计数器为 0；3. 超时计数器为 0，DomeLampReq = On"
+                                   },
+                        "upstream":  [
+                                         "DD_LAMP_005"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增单元 DD_LAMP_005（OFF 模式顶灯超时）。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "DD_LAMP_005"
+                                 ]
+                    },
+                    {
+                        "key":  "C-UT-WIPE-ARB",
+                        "op":  "change",
+                        "module":  "雨刮管理",
+                        "target":  "UT_WIPE_001",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "雨刮请求仲裁",
+                        "fields":  {
+                                       "前置条件":  "PowerMode = ON，WiperIntReq = Off，WashWipeReq = Off",
+                                       "测试步骤":  "1. 置 WiperSwitchSts = Low，调用 Wiper_SpeedCtrl；2. 置 WiperSwitchSts = High、WashWipeReq = On，调用；3. 置 WiperSwitchSts = Off，保持 WashWipeReq = On，调用；4. 置 WashWipeReq = Off、WiperIntReq = Low，调用；5. 置 PowerMode = ACC、WiperSwitchSts = High，调用",
+                                       "预期结果":  "1. WiperMotorReq = Low；2. WiperMotorReq = High；3. WiperMotorReq = Low；4. WiperMotorReq = Low；5. WiperMotorReq = Off"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "DD_WIPE_001 改为开关、间歇、洗涤三路请求取最高速度。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "DD_WIPE_001"
+                                 ]
+                    },
+                    {
+                        "key":  "C-UT-WASH-DEB",
+                        "op":  "change",
+                        "module":  "雨刮管理",
+                        "target":  "UT_WIPE_002",
+                        "chapter":  "",
+                        "chapter_title":  "",
+                        "title":  "洗涤泵去抖边界",
+                        "fields":  {
+                                       "测试方法":  "边界值",
+                                       "前置条件":  "PowerMode = ON，按压计数器为 0",
+                                       "测试步骤":  "1. 置 WashSwitchSts = Pressed，连续调用 Wash_PumpCtrl 49 次；2. 再调用 1 次；3. 置 WashSwitchSts = Released，调用 1 次",
+                                       "预期结果":  "1. WashPumpReq = Off；2. WashPumpReq = On；3. WashPumpReq = Off，按压计数器为 0"
+                                   },
+                        "attributes":  {
+
+                                       },
+                        "why":  "DD_WIPE_002 增加按压计数去抖（WASH_DEB_CNT = 50）。",
+                        "impact":  "无",
+                        "confidence":  "高",
+                        "attention":  "",
+                        "refs":  [
+                                     "DD_WIPE_002"
+                                 ]
+                    },
+                    {
+                        "key":  "C-UT-WASH-WIPE",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "2",
+                        "chapter_title":  "",
+                        "title":  "洗涤后刮计次",
+                        "fields":  {
+                                       "测试方法":  "功能",
+                                       "前置条件":  "WashPumpReq = On，WashSwitchSts = Pressed，WiperParkSts = Parked",
+                                       "测试步骤":  "1. 调用 Wash_WipeCtrl；2. 置 WashPumpReq = Off、WashSwitchSts = Released，调用；3. 依次 3 次：置 WiperParkSts = NotParked 调用 1 次，再置 WiperParkSts = Parked 调用 1 次",
+                                       "预期结果":  "1. WashWipeReq = On；2. WashWipeReq = On；3. 前 2 次回位后 WashWipeReq = On，第 3 次回位后 WashWipeReq = Off"
+                                   },
+                        "upstream":  [
+                                         "DD_WIPE_003"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增单元 DD_WIPE_003（洗涤刮刷请求）。",
+                        "impact":  "无",
+                        "confidence":  "中",
+                        "attention":  "后刮期间再次按下洗涤开关的分支对应详细设计中的待确认项，本用例未覆盖。",
+                        "refs":  [
+                                     "DD_WIPE_003"
+                                 ]
+                    },
+                    {
+                        "key":  "C-UT-WIPE-INT",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "1",
+                        "chapter_title":  "",
+                        "title":  "间歇计时 1 档",
+                        "fields":  {
+                                       "测试方法":  "边界值",
+                                       "前置条件":  "PowerMode = ON，WiperSwitchSts = Off，WiperIntKnobPos = 1，WiperParkSts = Parked",
+                                       "测试步骤":  "1. 置 WiperSwitchSts = Int，调用 Wiper_IntervalCtrl；2. 置 WiperParkSts = NotParked 调用 1 次，再置 Parked 调用 1 次；3. 继续调用，至自进入间歇档起累计调用 799 次；4. 再调用 1 次",
+                                       "预期结果":  "1. WiperIntReq = Low；2. WiperIntReq = Off；3. WiperIntReq 保持 Off；4. WiperIntReq = Low"
+                                   },
+                        "upstream":  [
+                                         "DD_WIPE_004"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "新增单元 DD_WIPE_004（间歇刮刷计时）。",
+                        "impact":  "无",
+                        "confidence":  "中",
+                        "attention":  "进入间歇档时立即刮刷是详细设计中的待确认项，本用例按当前设计检查。",
+                        "refs":  [
+                                     "DD_WIPE_004"
+                                 ]
+                    },
+                    {
+                        "key":  "C-UT-WIPE-INT-KNOB",
+                        "op":  "add",
+                        "module":  "雨刮管理",
+                        "target":  "",
+                        "chapter":  "1",
+                        "chapter_title":  "",
+                        "title":  "间歇档位中途变化",
+                        "fields":  {
+                                       "测试方法":  "功能",
+                                       "前置条件":  "PowerMode = ON，WiperSwitchSts = Int，WiperIntKnobPos = 1，WiperIntReq = Off，间歇计数器为 300",
+                                       "测试步骤":  "1. 置 WiperIntKnobPos = 4，调用 Wiper_IntervalCtrl 1 次",
+                                       "预期结果":  "1. WiperIntReq = Low，间歇计数器为 0"
+                                   },
+                        "upstream":  [
+                                         "DD_WIPE_004"
+                                     ],
+                        "attributes":  {
+
+                                       },
+                        "why":  "DD_WIPE_004 规定档位中途变化时按新档位判断、计数器不清零。",
+                        "impact":  "无",
+                        "confidence":  "中",
+                        "attention":  "",
+                        "refs":  [
+                                     "DD_WIPE_004"
+                                 ]
+                    }
+                ],
+    "questions":  [
+
+                  ],
+    "other":  [
+                  {
+                      "kind":  "unchanged",
+                      "target":  "UT_LAMP_005",
+                      "why":  "DD_LAMP_004 只修改了点亮条件，关门渐暗逻辑未变。",
+                      "refs":  [
+                                   "DD_LAMP_004"
+                               ]
+                  }
+              ],
+    "resolved":  [
+
+                 ],
+    "handoff":  "本轮修改 4 条、新增 4 条用例，覆盖开路计数门限、顶灯 OFF 点亮与超时、雨刮三路仲裁、洗涤去抖与后刮、间歇计时及档位中途变化。UT_LAMP_005 不受影响。建议重点核对计数边界的调用次数。",
+    "token":  "5415371efc292b5977b3db240ff66de4d5869d14b85b631ee96ba991624fa16c"
+}
