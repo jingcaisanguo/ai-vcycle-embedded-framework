@@ -1,5 +1,5 @@
 {
-  "code": "SWE4", "step": "SWE.4", "title": "软件单元验证", "dir": "06_SWE4_UT", "script": "swe4.ps1", "skill": "swe4-ut", "version": "SWE4-v1",
+  "code": "SWE4", "step": "SWE.4", "title": "软件单元验证", "dir": "06_SWE4_UT", "script": "swe4.ps1", "skill": "swe4-ut", "version": "SWE4-v2",
   "kind": "test", "item": "单元测试用例", "sheet": "单元测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "被测单元",
   "type_field": "", "baseline_template": "单元测试规范_模板.xlsx",
   "fields": [

@@ -1,4 +1,4 @@
-﻿function WriteReleaseRecord($rd,$snap,$crFile,$reviewHash){
+﻿function WriteReleaseRecord($rd,$snap,$crFile,$reviewHash,$selfSpec,$accepted){
     if((FileHash $crFile) -cne $reviewHash){throw '生成合入结果期间 CR 表被修改，请重新合入'}
     $dir=Join-Path $rd '合入'
     $files=@(foreach($b in $snap.baselines){
@@ -6,7 +6,22 @@
         $updated=[IO.File]::Exists($p)
         [ordered]@{file=$b.file;before=$b.sha256;after=$(if($updated){FileHash $p}else{$b.sha256});updated=$updated}
     })
-    PutText (Join-Path $dir 'release.json') (JsonText ([ordered]@{case=$snap.project.case;run=$snap.run;snapshot=(FileHash (Join-Path $rd 'meta\snapshot.json'));review=$reviewHash;files=$files}))
+    $record=[ordered]@{case=$snap.project.case;run=$snap.run;snapshot=(FileHash (Join-Path $rd 'meta\snapshot.json'));review=$reviewHash;reply=(FileHash (Join-Path $rd 'reply.json'));files=$files}
+    if($selfSpec -and $selfSpec.upstream){
+        $sourceFiles=@{};foreach($u in $snap.upstream){$sourceFiles[$u.file]=$u.sha256}
+        $sourceIds=@{};foreach($u in @(Arr $snap.system)+@(Arr $snap.up_items)){$sourceIds[$u.id]=$u.file}
+        $record.trace_proofs=@(foreach($group in @($accepted|Where-Object {$_}|Group-Object doc)){
+            $approved=@{};foreach($item in $group.Group){$approved[$item.id]=$true}
+            $src=SourceConfig ([pscustomobject]@{dir=$dir;files=@($group.Name)}) 'review' $selfSpec.title $selfSpec
+            foreach($item in (ReadSourceEdition $src -RowHashes).items){
+                if(!$approved.ContainsKey($item.id)){continue}
+                [ordered]@{id=$item.id;row_hash=$item.row_hash;upstream=@(foreach($id in $item.upstream){
+                    $file=$sourceIds[$id];if($file){[ordered]@{id=$id;file=$file;hash=$sourceFiles[$file]}}
+                })}
+            }
+        })
+    }
+    PutText (Join-Path $dir 'release.json') (JsonText $record)
 }
 
 function AssertHandoff($upRound,$docs,$project){
@@ -18,6 +33,7 @@ function AssertHandoff($upRound,$docs,$project){
     if($manifest.case -cne $caseId -or $manifest.run -cne $r -or (FileHash $approved) -cne $manifest.review){throw '上游 CR 表或轮次与合入记录不一致，不使用该交接版本'}
     $snapshotPath=Join-Path $upRound 'meta\snapshot.json'
     if((FileHash $snapshotPath) -cne $manifest.snapshot){throw '上游快照与合入记录不一致，不使用该交接版本'}
+    if($manifest.reply -and (FileHash (Join-Path $upRound 'reply.json')) -cne $manifest.reply){throw '上游已审核的回复依据发生变化，不使用该交接版本'}
     $owner=(LoadJson $snapshotPath).project
     if($owner.project -cne $project.project -or $owner.variant -cne $project.variant){throw '上游交接版本与当前项目或变体不一致'}
     foreach($name in $docs.Keys){
@@ -38,9 +54,11 @@ function PublishBaseline($work,$spec,$caseId,[switch]$Apply){
     try{
         $manifest=LoadJson $manifestPath;$snapPath=Join-Path $rd 'meta\snapshot.json';$snap=LoadJson $snapPath
         $mark=Join-Path $rd 'meta\published.json'
+        if($snap.tool -cne $spec.version -and ![IO.File]::Exists($mark)){throw '旧轮次未经新版范围与例外审核，不自动发布；请基于当前版本重新分析或由项目处理历史交接'}
         if([IO.File]::Exists($mark) -and (LoadJson $mark).manifest -cne (FileHash $manifestPath)){throw '该轮已有不同版本的发布记录，请在新轮次处理，不覆盖历史发布'}
         if($manifest.case -cne $caseId -or $manifest.run -cne $n -or (FileHash $snapPath) -cne $manifest.snapshot -or (FileHash (Join-Path $rd "CR_${caseId}_$n.xlsx")) -cne $manifest.review -or (ProjectSig $snap.project) -cne (ProjectSig $cfg)){throw '配置、已审核 CR 或快照与合入记录不一致，不发布'}
         $sources=@{}
+        if($manifest.reply -and (FileHash (Join-Path $rd 'reply.json')) -cne $manifest.reply){throw '已审核轮次的回复依据发生变化，不发布'}
         foreach($key in 'upstream','context','architecture'){
             if(!$cfg.$key.dir){continue}
             $fmt=if($key -ceq 'architecture'){StepSpec 'SYS3'}else{StepSpec $spec.$key.format}
@@ -48,6 +66,7 @@ function PublishBaseline($work,$spec,$caseId,[switch]$Apply){
             CheckSourceDocs $snap.$key $sources[$key]
         }
         CheckEditionEvidence $snap $sources
+        CheckClauseInputs $root $rd $snap
         $base=FullPath $cfg.baseline_dir $root;$docs=@{}
         foreach($m in $cfg.modules){
             $target=FullPath $m.baseline_file $base
@@ -55,7 +74,7 @@ function PublishBaseline($work,$spec,$caseId,[switch]$Apply){
             $node=Get-Item -LiteralPath $target
             while($node -and $node.FullName -ine $work){
                 if($node.Attributes -band [IO.FileAttributes]::ReparsePoint){throw "自动发布不跟随重解析点：$($node.FullName)"}
-                $node=if($node.PSIsContainer){$node.Parent}else{$node.Directory}
+                $node=if($node -is [IO.DirectoryInfo]){$node.Parent}else{$node.Directory}
             }
             $docs[[IO.Path]::GetFileName($target)]=$target
         }

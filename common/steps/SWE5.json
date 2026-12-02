@@ -1,5 +1,5 @@
 {
-  "code": "SWE5", "step": "SWE.5", "title": "软件集成测试", "dir": "07_SWE5_IT", "script": "swe5.ps1", "skill": "swe5-it", "version": "SWE5-v1",
+  "code": "SWE5", "step": "SWE.5", "title": "软件集成测试", "dir": "07_SWE5_IT", "script": "swe5.ps1", "skill": "swe5-it", "version": "SWE5-v2",
   "kind": "test", "item": "集成测试用例", "sheet": "集成测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "上游架构",
   "type_field": "", "baseline_template": "集成测试规范_模板.xlsx",
   "fields": [

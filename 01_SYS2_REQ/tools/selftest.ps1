@@ -241,7 +241,7 @@ try{
     Copy-Item -Path (Join-Path $ex 'input-修订后\CR-DEMO-01\*') -Destination (Join-Path $ws 'input\CR-DEMO-01')
     & $t pack -Case $case|Out-Null
     Check (LoadJson (Join-Path (RunDir $ws 'r02') 'meta\snapshot.json')).inputs_revised '未识别到输入修订'
-    SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') {param($r)foreach($x in $r.resolved){$x.reason='依据修订后的客户输入（CN-012 V1.1／CN-013 V1.1）关闭。'}}
+    SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') {param($r)foreach($x in $r.resolved){$x.reason='依据修订后的客户输入（CN-012 V1.1／CN-013 V1.1）关闭。';$quote=if($x.key -ceq 'Q-WIPE-INTERVAL'){'1 档 8 s、2 档 6 s、3 档 4 s、4 档 2 s'}else{'顶灯持续点亮 10 min 后应自动熄灭'};$x|Add-Member -NotePropertyName quote -NotePropertyValue $quote}}
     & $t export -Case $case|Out-Null
     Same (CrRows (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx') @('客户来源与位置')) (CrRows $r2Ex @('客户来源与位置')) '方式 B 的第 2 轮 CR 表'
 

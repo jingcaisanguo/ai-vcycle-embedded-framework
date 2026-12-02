@@ -17,7 +17,6 @@ if($PSVersionTable.PSEdition -eq 'Core'){
     exit $LASTEXITCODE
 }
 $root=$PSScriptRoot
-$Sys2Version='SYS2-v8'
 $common=Join-Path (Split-Path $root -Parent) 'common'
 if(!(Test-Path -LiteralPath (Join-Path $common 'OfficeXml.ps1'))){throw "找不到共用工具目录 $common。复制本步骤目录时，请连同仓库根目录下的 common 目录一起复制（与步骤目录同级）。"}
 . (Join-Path $common 'OfficeXml.ps1')
@@ -25,6 +24,7 @@ if(!(Test-Path -LiteralPath (Join-Path $common 'OfficeXml.ps1'))){throw "找不�
 . (Join-Path $common 'AiClient.ps1')
 . (Join-Path $common 'StepCore.ps1')
 . (Join-Path $common 'Release.ps1')
+$Sys2Version=(LoadJson (Join-Path $common 'steps\SYS2.json')).version
 $root=StepDataRoot $PSScriptRoot $Workspace
 $crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线文档','章节号','系统需求ID','需求标题','变更前内容','新增或变更后内容','变更前验收准则','验收准则','需求属性','变更理由','影响分析','审核关注点','客户来源与位置','评审结论','评审意见','评审人')
 $crW=@(16,8,22,8,10,10,20,9,24,22,46,52,36,40,24,36,30,30,44,14,30,12)
@@ -77,6 +77,7 @@ function AiView($s){
         $pr=$s.previous_register
         $v.previous_register=[ordered]@{changes=@(Arr $pr.changes);questions=@(Arr $pr.questions);resolved=@(Arr $pr.resolved);allocations=@(Arr $pr.allocations)}
         $v.pr_answers=@(Arr $s.pr_answers);$v.inputs_revised=[bool]$s.inputs_revised
+        $v.revised_clauses=@($s.revised_clauses|Where-Object {$_}|Select-Object key,ref,text)
     }
     $v
 }
@@ -286,6 +287,7 @@ function PackRound{
 
     $proj=[ordered]@{};foreach($x in $cfg.PSObject.Properties){if($x.Name -cne 'ai'){$proj[$x.Name]=$x.Value}}
     $snap=[ordered]@{tool=$Sys2Version;project=$proj;run=$runName;previous=$prevName;baselines=$docList;baseline=$baseline;files=$files;sources=$sources;warnings=@($Sys2Warnings);prompt_files=$promptFiles;reserved=$reserved;previous_register=$prior;pr_answers=$answers;inputs_revised=$revised}
+    if($prevName){$snap.revised_clauses=@(RevisedClauses $old $snap)}
     $snapRaw=JsonText $snap;$token=HashText $snapRaw
     $meta=Join-Path $rd 'meta';[void][IO.Directory]::CreateDirectory($meta)
     PutText (Join-Path $meta 'snapshot.json') $snapRaw
@@ -488,8 +490,7 @@ function BuildOutputs($snap,$reply,$scope){
         $null=& $refText $r "已解决 PR $($r.key)"
         if(!$oldQ.ContainsKey($r.key)){throw "resolved 引用了上一轮不存在的 PR：$($r.key)"}
         if($closed.ContainsKey($r.key) -or $open.ContainsKey($r.key)){throw "PR $($r.key) 不能同时为已解决和未决，或重复关闭"}
-        $hasAnswer=@($snap.pr_answers|Where-Object {$_ -and $_.key -ceq $r.key -and ![string]::IsNullOrWhiteSpace($_.answer)}).Count
-        if(!$hasAnswer -and !$snap.inputs_revised){throw "PR $($r.key) 无答复且输入未修订，不能关闭，请继续列入 questions"}
+        AssertClosure $snap $r
         $closed[$r.key]=$true
         & $mark $r.refs 'PR 已关闭' $r.key $r.reason
     }
@@ -680,6 +681,7 @@ function MergeRound($rd){
     $reg=LoadJson (Join-Path $rd 'meta\register.json')
     $open=@($reg.questions|Where-Object {$_})
     if($open.Count){throw "本轮仍有 $($open.Count) 个未决 PR（$((@($open|ForEach-Object key)) -join '、')）。请答复或更新输入后运行 run 进入下一轮；某个问题决定不在本 CR 处理时，可在 PR 表中答复「本 CR 不处理」，下一轮会将其关闭。"}
+    CheckClauseInputs $root $rd $snap
     foreach($b in @($snap.baselines)){
         $d=@($docs.Values|Where-Object {$_.file -ceq $b.file})[0]
         if(!$d -or !(Test-Path -LiteralPath $d.path -PathType Leaf)){throw "找不到基线文档：$($b.file)"}

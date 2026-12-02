@@ -1,5 +1,5 @@
 {
-  "code": "SYS5", "step": "SYS.5", "title": "系统合格性测试", "dir": "10_SYS5_VT", "script": "sys5.ps1", "skill": "sys5-qt", "version": "SYS5-v1",
+  "code": "SYS5", "step": "SYS.5", "title": "系统合格性测试", "dir": "10_SYS5_VT", "script": "sys5.ps1", "skill": "sys5-qt", "version": "SYS5-v2",
   "kind": "test", "item": "系统合格性测试用例", "sheet": "系统合格性测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "上游需求",
   "type_field": "", "baseline_template": "系统合格性测试规范_模板.xlsx",
   "fields": [

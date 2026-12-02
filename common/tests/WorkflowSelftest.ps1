@@ -114,7 +114,12 @@ try{
     & $entry publish @argsSw -Apply|Out-Null;& $entry publish @argsSw -Apply|Out-Null
     Check ((FileHash $one) -ceq $manifest.files[0].after -and (FileHash $two) -ceq $manifest.files[1].after -and @(Get-ChildItem (Join-Path $r3 '发布备份') -File -Recurse).Count -eq 2) '显式发布可重复执行，不产生重复备份'
     $edges=@(& $entry trace -Workspace $work -Step SYS2 -Id $ids[0])
-    Check (@($edges|Where-Object {$_.downstream -like 'SWE1:*' -and $_.state -ceq '同版'}).Count -eq 1) '从系统需求反查已发布的软件需求，核对实际引用的上游版本'
+    Check (@($edges|Where-Object {$_.downstream -like 'SWE1:*' -and $_.state -ceq '与审核依据一致'}).Count -eq 1) '从系统需求反查已发布的软件需求，核对实际引用的上游版本'
+    $upBook=Join-Path $sys 'baseline\灯光_系统需求.xlsx';$saved=[IO.File]::ReadAllBytes($upBook)
+    EditRows $upBook '系统需求' {param($rows,$h) $rows[1][$h['需求内容']]='门限已改为 250 ms'}
+    $stale=@(& $entry trace -Workspace $work -Step SYS2 -Id $ids[0]|Where-Object {$_.downstream -like 'SWE1:*'})
+    Check ($stale[0].state -ceq '上游已变，待复核' -and $stale[0].current -ceq '当前上游内容一致') '当前同源不能证明下游按新版审核'
+    [IO.File]::WriteAllBytes($upBook,$saved)
     & $entry advance -Workspace $work -Step SWE2 -Case $case|Out-Null
     $down=LoadJson (Join-Path $work "04_SWE2_ARCH\runs\$case\r01\meta\snapshot.json")
     Check ($down.mode -ceq '增量' -and @($down.up_items|Where-Object focus).Count -eq 2) '下游无需复制 CR 表，读取已发布版本'
@@ -163,6 +168,11 @@ try{
     Refuses {& $entry import-results @testArgs @import} '不在本轮执行范围';Check ((FileHash $xf) -ceq $before) '未知 ID 导致整次导入拒绝'
     PutText $xml "<testsuite failures='1'><testcase name='$($testIds[0])'/></testsuite>"
     Refuses {& $entry import-results @testArgs @import} '汇总与逐用例结果不一致'
+    foreach($counts in @("tests='1' skipped='1'","tests='2'","disabled='1'")){
+        PutText $xml "<testsuites $counts><testsuite><testcase name='$($testIds[0])'/></testsuite></testsuites>"
+        Refuses {& $entry import-results @testArgs @import} '汇总与逐用例结果不一致'
+        Check ((FileHash $xf) -ceq $before) '矛盾的汇总不得改变原执行表'
+    }
     PutText $xml "<testsuite><testcase name='$($testIds[0])'/><testcase name='$($testIds[1])'><failure message='期望值不符'/></testcase><testcase name='$($testIds[2])'><skipped/></testcase></testsuite>"
     & $entry import-results @testArgs @import|Out-Null;Refuses {& $entry import-results @testArgs @import} '不覆盖'
     $result=@(RecordRows $xf '测试结果' @('执行结果','实际结果','软件版本'))

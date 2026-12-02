@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [Parameter(Mandatory,Position=0)][ValidateSet('init','status','trace','advance','run','pack','export','show','merge','publish','report','import-results')][string]$Action,
+    [Parameter(Mandatory,Position=0)][ValidateSet('init','status','exceptions','trace','advance','run','pack','export','show','merge','publish','report','import-results')][string]$Action,
     [string]$Workspace,
     [ValidateSet('SYS2','SYS3','SWE1','SWE2','SWE3','SWE4','SWE5','SWE6','SYS4','SYS5')][string]$Step,
     [ValidatePattern('^CR-[A-Za-z0-9][A-Za-z0-9_-]{0,55}$')][string]$Case,
@@ -59,7 +59,7 @@ if($Action -eq 'init'){
     return
 }
 if(!(Test-Path -LiteralPath $work -PathType Container)){throw "找不到工作区：$work"}
-if($Action -in 'status','trace','advance'){
+if($Action -in 'status','exceptions','trace','advance'){
     if($Action -ne 'trace' -and !$Case){throw "$Action 需要 -Case CR-编号"}
     if($Run){throw "$Action 不接受 -Run（status 显示最新轮，trace 读取项目基线）"}
     . (Join-Path $common 'ProjectView.ps1')
@@ -67,6 +67,7 @@ if($Action -in 'status','trace','advance'){
         if(!$Workspace){throw 'advance 需要显式指定 -Workspace'}
         InvokeCaseAdvance $work $specs $Step $Case $kit
     }elseif($Action -eq 'status'){GetCaseStatus $work $specs $Step $Case}
+    elseif($Action -eq 'exceptions'){GetCaseExceptions $work $specs $Step $Case}
     else{GetProjectTrace $work $specs $Step $Id $Workspace $Case}
     return
 }

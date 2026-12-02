@@ -1,9 +1,9 @@
 {
-  "code": "SWE3", "step": "SWE.3", "title": "软件详细设计", "dir": "05_SWE3_DD", "script": "swe3.ps1", "skill": "swe3-dd", "version": "SWE3-v1",
+  "code": "SWE3", "step": "SWE.3", "title": "软件详细设计", "dir": "05_SWE3_DD", "script": "swe3.ps1", "skill": "swe3-dd", "version": "SWE3-v2",
   "kind": "design", "item": "软件单元", "sheet": "详细设计", "id_col": "单元ID", "cr_id_col": "单元ID", "up_col": "上游架构",
   "type_field": "", "baseline_template": "详细设计基线_模板.xlsx",
   "fields": [
-    {"name": "函数原型", "required": true, "width": 34, "hint": "C 函数原型，如「void Wiper_IntervalCtrl(void)」，命名遵循项目约定"},
+    {"name": "函数原型", "required": true, "width": 34, "hint": "实际实现入口（如 C 函数原型、Runnable、BSW 回调或生成符号）；无实现依据时提问，不虚构签名"},
     {"name": "调用时机", "required": true, "width": 16, "hint": "如「10 ms 周期」「初始化时」「WashSwitchSts 变化时」"},
     {"name": "输入", "required": true, "width": 28, "hint": "读取的信号、变量和参数名，用「、」分隔"},
     {"name": "输出", "required": true, "width": 24, "hint": "写出的信号和变量名，用「、」分隔"},

@@ -1,4 +1,5 @@
-﻿function Arr($x){$x|Where-Object {$null -ne $_}}
+﻿. (Join-Path $PSScriptRoot 'Engineering.ps1')
+function Arr($x){$x|Where-Object {$null -ne $_}}
 
 function Need($o,$fields,$where){
     foreach($f in $fields){
@@ -34,6 +35,12 @@ function ReadStepConfig($dataRoot,$workspace,$caseId){
     if($caseId){$stepConfig|Add-Member -NotePropertyName case -NotePropertyValue $caseId -Force}
     if($stepConfig.case){
         if($stepConfig.case -isnot [string] -or $stepConfig.case -cnotmatch '^CR-[A-Za-z0-9][A-Za-z0-9_-]{0,55}$'){throw '无效的 CR 编号'}
+        $engPath=Join-Path $dataRoot "config\cases\$($stepConfig.case).engineering.json"
+        if($stepConfig.PSObject.Properties['engineering']){throw 'engineering 只从本 CR 的 .engineering.json 读取，以免误用其他构建'}
+        if([IO.File]::Exists($engPath)){
+            $code=((Split-Path $dataRoot -Leaf) -split '_')[1]
+            $stepConfig|Add-Member -NotePropertyName engineering -NotePropertyValue (EngineeringConfig $engPath $code)
+        }
         $scopePath=Join-Path $dataRoot "config\cases\$($stepConfig.case).json"
         if(Test-Path -LiteralPath $scopePath -PathType Leaf){
             $scope=LoadJson $scopePath
@@ -75,6 +82,19 @@ function RecordRows($path,$sheet,$columns){
 }
 
 function FileList($files){(@($files)|ForEach-Object {"$($_.name)|$($_.sha256)"}) -join "`n"}
+
+function CheckClauseInputs($root,$rd,$snap){
+    $resolved=@((LoadJson (Join-Path $rd 'reply.json')).resolved|Where-Object {$_.quote})
+    if(!$resolved.Count){return}
+    $used=@{};foreach($r in $resolved){foreach($id in $r.refs){$used[$id]=$true}}
+    $files=@{};foreach($f in $snap.files){if($f.key){$files[$f.name]=$f.sha256}}
+    foreach($s in $snap.sources){
+        if(!$used.ContainsKey($s.ref) -or !$files.ContainsKey($s.file)){continue}
+        $prefix='_参考资料\'
+        $path=if($s.file.StartsWith($prefix)){Join-Path $root ('references\'+$s.file.Substring($prefix.Length))}else{Join-Path $root "input\$($snap.project.case)\$($s.file)"}
+        if(![IO.File]::Exists($path) -or (FileHash $path) -cne $files[$s.file]){throw "关闭澄清所引用的资料 $($s.file) 在本轮之后已变化或缺失，请重新分析并审核"}
+    }
+}
 
 function ProjectSig($p){$o=[ordered]@{};foreach($x in $p.PSObject.Properties){if(@('case','ai','baseline_version') -cnotcontains $x.Name){$o[$x.Name]=$x.Value}};JsonText $o}
 
@@ -153,7 +173,89 @@ function ParseReply($text){
 
 function PrSheet($rows){@{name='PR';headers=$prH;widths=$prW;rows=$rows;editable=(ColNums $prH $prEdit);protect=$true}}
 
+function ClauseMap($snap){
+    $map=@{}
+    foreach($s in $snap.sources){
+        $family=([string]$s.file) -replace '(?i)([_ -])v\d+(?:\.\d+)*(?=\.)','$1VERSION'
+        $identity="source|$family|$($s.locator)"
+        $map[$s.ref]=@{identity=$identity;text=[string]$s.text}
+    }
+    foreach($s in @(Arr $snap.system)+@(Arr $snap.up_items)+@(Arr $snap.ctx_items)){
+        $body=@($s.title,$s.text,$s.criterion)
+        if($s.fields){$body+=@(if($s.fields -is [Collections.IDictionary]){$s.fields.Values}else{$s.fields.PSObject.Properties|ForEach-Object Value})}
+        $map[$s.id]=@{identity="id|$($s.id)";text=(($body|Where-Object {$_}) -join "`n")}
+    }
+    $map
+}
+
+function RevisedClauses($old,$snap){
+    if(!$snap.inputs_revised -or !$old -or !@(Arr $snap.previous_register.questions).Count){return}
+    $before=ClauseMap $old;$now=ClauseMap $snap;$byLocation=@{}
+    foreach($b in $before.Values){$byLocation[$b.identity]=$b.text}
+    foreach($q in $snap.previous_register.questions){
+        $anchors=@{};foreach($id in $q.refs){if($before.ContainsKey($id)){$anchors[$before[$id].identity]=$true}}
+        $tokens=@($q.key)+@($q.refs|Where-Object {$_ -notmatch '^D\d+-'})+@([regex]::Matches("$($q.question) $($q.options)",'\b[A-Za-z][A-Za-z0-9_]{3,}\b')|ForEach-Object Value|Where-Object {$_ -cmatch '[a-z].*[A-Z]|_'})
+        foreach($id in @($now.Keys|Sort-Object)){
+            $v=$now[$id];$priorText=[string]$byLocation[$v.identity]
+            if($v.text -ceq $priorText){continue}
+            if(!$anchors.ContainsKey($v.identity) -and !@($tokens|Where-Object {$v.text.Contains($_)}).Count){continue}
+            [ordered]@{key=$q.key;ref=$id;text=$v.text;before=$priorText}
+        }
+    }
+}
+
+function AssertClosure($snap,$resolution){
+    if(@($snap.pr_answers|Where-Object {$_.key -ceq $resolution.key -and ([string]$_.answer).Trim() -and ([string]$_.author).Trim()}).Count){return}
+    if(!$snap.inputs_revised){throw "PR $($resolution.key) 无答复且输入未修订，不能关闭"}
+    $quote=([string]$resolution.quote).Trim()
+    if($quote -and @($snap.revised_clauses|Where-Object {$_.key -ceq $resolution.key -and $resolution.refs -ccontains $_.ref -and $_.text.Contains($quote) -and !([string]$_.before).Contains($quote)}).Count){return}
+    throw "PR $($resolution.key) 缺少与该问题关联的修订依据：refs 须引用本问题的新版条款，quote 须为该条款新增或修改的原文；否则保留问题或由项目方实名答复"
+}
+
 function CrSheet($rows){@{name='CR';headers=$crH;widths=$crW;rows=$rows;highlight=@(@{col=(CI 'AI置信度')+1;values=[ordered]@{'低'=0;'中'=1}});dropdown=@(@{col=(CI '评审结论')+1;list=$reviewValues});editable=(ColNums $crH $crEdit);protect=$true}}
+
+function ExceptionItems($snap,$reply){
+    $scope=@{};foreach($s in @(Arr $snap.system)+@(Arr $snap.up_items)){if(!$s.obsolete){$scope[$s.id]=$s}}
+    $items=[ordered]@{}
+    foreach($o in $reply.other){if($o.kind -ceq 'not_applicable'){foreach($id in $o.refs){if($scope.ContainsKey($id)){$items[$id]=[ordered]@{id=$id;kind='排除或替代';why=$o.why}}}}}
+    $touched=@{};foreach($c in $reply.changes){if($c.target){$touched[$c.target]=$true}}
+    $stable=@{};foreach($b in $snap.baseline){if(!$b.obsolete -and !$touched.ContainsKey($b.id)){foreach($u in $b.upstream){$stable[$u]=$true}}}
+    foreach($id in @($scope.Keys|Sort-Object)){
+        $s=$scope[$id];if($items.Contains($id) -or $stable.ContainsKey($id) -or $s.nontrace -or $s.allocation.status -ceq '其他软件'){continue}
+        if(([string]$s.attributes.'安全等级' -match 'ASIL\s*[-:]?\s*[ABCD]') -or $snap.project.engineering.risk_ids -ccontains $id){
+            $items[$id]=[ordered]@{id=$id;kind='高风险缺口';why='仅在最终评审后仍无下游追溯时须确认'}
+        }
+    }
+    $items.Values
+}
+function ExceptionSheet($items){
+    @{name='例外审核';headers=@('上游ID','类别','原因','处理结论','依据或跟踪单','确认人');widths=@(24,18,55,18,44,18)
+      rows=@(foreach($i in $items){,@($i.id,$i.kind,$i.why,'','','')});editable=@(4,5,6);protect=$true;dropdown=@(@{col=4;list=@('范围外','替代验证','待验证')})}
+}
+function ExceptionReview($book,$items,$gaps,[switch]$Require){
+    $required=@($items|Where-Object {$_ -and ($_.kind -ceq '排除或替代' -or $gaps -ccontains $_.id)})
+    if(!$required.Count){return}
+    $cells=@(RecordRows $book '例外审核' @('上游ID','类别','原因','处理结论','依据或跟踪单','确认人'))
+    $map=@{};foreach($row in $cells){$v=$row.data;$id=$v['上游ID'];if($map.ContainsKey($id)){throw "例外审核 ID 重复：$id"};$map[$id]=$v}
+    if($map.Count -ne $items.Count){throw '例外审核清单行数与草案不一致，请保留全部行'}
+    foreach($i in $items){$v=$map[$i.id];if(!$v -or $v['上游ID'] -cne $i.id -or $v['类别'] -cne $i.kind -or $v['原因'] -cne $i.why){throw "例外审核的 ID、类别或原因与草案不一致：$($i.id)"}}
+    foreach($i in $required){
+        $v=$map[$i.id];$decision=$v['处理结论'].Trim();$who=$v['确认人'].Trim();$basis=$v['依据或跟踪单'].Trim()
+        $pending=(!$who -or !$basis -or $decision -cnotin @('范围外','替代验证','待验证'))
+        if($pending -and $Require){throw "例外审核未完成：$($i.id) 须由负责人填写处理结论、依据或跟踪单、确认人"}
+        [ordered]@{id=$i.id;decision=$decision;reviewer=$who;evidence=$basis;pending=$pending}
+    }
+}
+function ReviewGaps($snap,$book,$spec){
+    $upColumn=if($spec.code -ceq 'SWE1'){'上游系统需求'}else{$spec.up_col}
+    $links=@{};foreach($b in $snap.baseline){if(!$b.obsolete){$links[$b.id]=@(Arr $b.upstream)}}
+    foreach($r in (RecordRows $book 'CR' @('操作','评审结论',$spec.cr_id_col,$upColumn))){
+        $v=$r.data;if($v['评审结论'] -cnotin @('采纳','修改后采纳')){continue}
+        $id=$v[$spec.cr_id_col];if($v['操作'] -ceq '废止'){$links.Remove($id)}else{$links[$id]=@(SplitIds $v[$upColumn])}
+    }
+    $used=@{};foreach($set in $links.Values){foreach($id in $set){$used[$id]=$true}}
+    foreach($s in @(Arr $snap.system)+@(Arr $snap.up_items)){if(!$s.obsolete -and !$used.ContainsKey($s.id)){$s.id}}
+}
 
 function ReviewEvidence($snap){
     $e=[ordered]@{}

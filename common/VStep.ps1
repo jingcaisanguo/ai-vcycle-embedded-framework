@@ -142,6 +142,7 @@ $root=StepDataRoot $StepRoot $Workspace
 $cfg=ReadStepConfig $root $Workspace $Case
 Need $cfg @('project','variant','baseline_version','software') 'config\project.json'
 $UpSrc=SourceConfig $cfg.upstream 'upstream' $UpName $UpSpec
+if($Step -ceq 'SWE3'){$UpSrc|Add-Member -NotePropertyName impactInterfaces -NotePropertyValue $true}
 $CtxSrc=$null
 if($CtxSpec -and $cfg.context -and $cfg.context.dir -is [string] -and $cfg.context.dir.Trim()){$CtxSrc=SourceConfig $cfg.context 'context' $CtxName $CtxSpec}
 # 本步骤的基线：按模块分开的标准格式文档
@@ -292,7 +293,7 @@ function ApplyCr($rows,$name,$src,$map,$changed){
         if(!$x.concl){Warn "$name 第 $($x.row) 行（$($x.id)）尚未填写评审结论，仍按变化处理"}
         $op=if(@('新增','变更','废止') -ccontains $x.op){$x.op}else{''}
         if(!$op){Warn "$name 第 $($x.row) 行的操作「$($x.op)」无法识别，已跳过";continue}
-        if(!(InScope $src $x.id)){continue}
+        if(!(InScope $src $x.id) -and !($src.impactInterfaces -and $map.ContainsKey($x.id) -and $map[$x.id].type -ceq '接口')){continue}
         if(!$map.ContainsKey($x.id)){throw "$($src.label)基线中找不到 $($x.id)（$name 第 $($x.row) 行）：该 $($src.fmt.step) CR 可能尚未合入。请先用 $($src.fmt.step) 合入后的新版$($src.label)基线替换项目库中的文件，再运行。"}
         $s=$map[$x.id]
         if($op -ceq '废止' -and !$s.obsolete){throw "$($src.label) $($x.id) 在 $name 中为废止，但$($src.label)基线中尚未废止：该 $($src.fmt.step) CR 可能尚未合入"}
@@ -395,10 +396,54 @@ function PackRound{
         $crTables+=[ordered]@{name=$data.origin;kind=$src.key;changes=$dest.Count;diff=$true}
         $files+=@(EditionEvidence $src $data)
     }
+    $eng=$cfg.engineering
+    if($eng){
+        CheckEngineeringScope $eng $upMap $baseline $Step
+        foreach($i in $eng.interfaces){
+            $sources+=[ordered]@{ref="ENG-IF:$($i.id)";file=$i.source;locator="$($i.version) / $($i.id)";text=(CJ $i)}
+        }
+        if($eng.changed_files.Count){
+            foreach($i in $eng.implementations){
+                if($eng.changed_files -ccontains $i.file -and !$changed.Contains($i.unit)){$changed[$i.unit]=[ordered]@{op='实现变化';source=$eng.build}}
+            }
+            $crTables+=@([ordered]@{name="构建 $($eng.build) 的实现或标定变化";kind='implementation';changes=$eng.changed_files.Count})
+        }
+    }
     # 分析范围：有 CR 表或两版基线时为增量；否则全量核对
     $mode=if($crTables.Count){'增量'}else{'全量'}
-    $via=@{}
+    $via=@{};$interfaceImpacts=@()
     if($ctxChanged.Count){foreach($s in $up.items){if($s.obsolete -or $s.nontrace -or $changed.Contains($s.id)){continue};$v=@(@($s.upstream)|Where-Object {$ctxChanged.Contains($_)});if($v.Count){$via[$s.id]=$v}}}
+    if($Step -ceq 'SWE3'){
+        $previousItems=@{};foreach($s in $up.prior.items){$previousItems[$s.id]=$s}
+        foreach($id in $changed.Keys){
+            $now=$upMap[$id];$priorItem=$previousItems[$id];$delta=$changed[$id]
+            $ends=@()
+            foreach($it in @($now,$priorItem)){
+                if($it -and $it.type -ceq '接口'){$ends+=@(SplitIds $it.fields.提供方)+@(SplitIds $it.fields.使用方)}
+            }
+            if(!$up.prior -and $now.type -ceq '接口' -and $delta.op -cne '新增'){
+                foreach($label in '提供方','使用方'){
+                    $match=[regex]::Match($delta.before,"(?m)^${label}[：:][ `t]*([^\r\n]+)")
+                    if(!$match.Success){throw "接口 $id 的 CR 缺少变更前$label，不能排除旧端点影响；请提供完整已审 CR 或两版架构基线"}
+                    $ends+=@(SplitIds $match.Groups[1].Value)
+                }
+            }
+            $affected=@()
+            foreach($end in @($ends|Select-Object -Unique)){
+                if(!$upMap.ContainsKey($end)){
+                    if(InScope $UpSrc $end){throw "接口 $id 的端点 $end 在本步上游版本中缺失，请提供新旧完整架构"}
+                    continue
+                }
+                if($upMap[$end].nontrace){continue}
+                $affected+=$end
+                $via[$end]=@(@(Arr $via[$end])+$id|Select-Object -Unique)
+            }
+            if($affected.Count){
+                $units=@(foreach($b in $baseline){if(!$b.obsolete -and @($b.upstream|Where-Object {$affected -ccontains $_}).Count){$b.id}})
+                $interfaceImpacts+=@([ordered]@{interface=$id;components=$affected;candidate_units=$units})
+            }
+        }
+    }
     $traced=@{};foreach($b in $baseline){if(!$b.obsolete){foreach($u in @($b.upstream)){$traced[$u]=$true}}}
     if($mode -ceq '增量' -and !@($changed.Keys|Where-Object {!$upMap[$_].nontrace -or $traced.ContainsKey($_)}).Count -and !$via.Count){
         NoImpact "$((@($crTables|ForEach-Object name)) -join '、') 中没有需要本步骤处理的变化。若需全量核对，请移走 CR 表并清空 cr_dir 与 previous_dir。"
@@ -407,7 +452,7 @@ function PackRound{
         $o=[ordered]@{};foreach($k in $s.Keys){$o[$k]=$s[$k]}
         $focus=if($mode -ceq '增量'){($changed.Contains($s.id) -and (!$s.nontrace -or $traced.ContainsKey($s.id))) -or $via.ContainsKey($s.id)}else{$traced.ContainsKey($s.id) -or (!$s.nontrace -and !$s.obsolete)}
         if($focus){$o.focus=$true}
-        if($changed.Contains($s.id)){$o.change=$changed[$s.id]}elseif($via.ContainsKey($s.id)){$o.change=[ordered]@{op='关联变化';via=@($via[$s.id])}}
+        if($changed.Contains($s.id)){$o.change=$changed[$s.id];if($via.ContainsKey($s.id)){$o.change.via=@($via[$s.id])}}elseif($via.ContainsKey($s.id)){$o.change=[ordered]@{op='关联变化';via=@($via[$s.id])}}
         $o
     })
     $ctxItems=@(if($ctx){foreach($s in $ctx.items){$o=[ordered]@{};foreach($k in $s.Keys){$o[$k]=$s[$k]};if($ctxChanged.Contains($s.id)){$o.change=$ctxChanged[$s.id]};$o}})
@@ -471,6 +516,8 @@ function PackRound{
 
     $proj=[ordered]@{};foreach($x in $cfg.PSObject.Properties){if($x.Name -cne 'ai'){$proj[$x.Name]=$x.Value}}
     $snap=[ordered]@{tool=$ToolVersion;step=$spec.step;project=$proj;run=$runName;previous=$prevName;mode=$mode;cr_tables=$crTables;upstream=$up.docs;up_items=$upItems;context=@(if($ctx){$ctx.docs});ctx_items=$ctxItems;baselines=$docList;baseline=$baseline;files=$files;sources=$sources;warnings=@($Sys2Warnings);prompt_files=$promptFiles;reserved=$reserved;previous_register=$prior;pr_answers=$answers;inputs_revised=$revised}
+    if($prevName){$snap.revised_clauses=@(RevisedClauses $old $snap)}
+    if($interfaceImpacts.Count){$snap.interface_impacts=$interfaceImpacts}
     $snapRaw=TaskSnapshotJson $snap @{
         upstream_items=@($UpSpec.fields|Where-Object {$_.ref}|ForEach-Object name)
         baseline=@($RefFields|ForEach-Object name)
@@ -537,7 +584,7 @@ function ReplyFormat{
       '      "why": "原因",',
       "      `"refs`": $(CJ $q)",
       '    }','  ],','  "resolved": [','    {',
-      '      "key": "上一轮 PR 编号",','      "reason": "依据的答复或修订输入，以及处理结论",',
+      '      "key": "上一轮 PR 编号",','      "reason": "依据的答复或修订输入，以及处理结论",','      "quote": "无实名答复时必填：本问题新版条款中的改动原文；有实名答复时可省略",',
       "      `"refs`": $(CJ $q)",
       '    }','  ],','  "handoff": "本轮差异、待决事项与评审重点"','}') -join "`n"
 }
@@ -574,6 +621,8 @@ function AiView($s){
     $at=@(Arr $s.project.attributes);if($at.Count){$v.project.attributes=@($at|ForEach-Object {[ordered]@{name=$_.name;values=@(Arr $_.values);required=[bool]$_.required;description=[string]$_.description}})}
     $fv=[ordered]@{};foreach($f in $Fields){if($f.configurable){$fv[[string]$f.name]=@($FieldVals[[string]$f.name])}};if($fv.Count){$v.project.field_values=$fv}
     $v.run=$s.run;$v.previous=$s.previous;$v.mode=$s.mode
+    if($s.project.engineering){$v.engineering=$s.project.engineering}
+    if($s.interface_impacts){$v.interface_impacts=$s.interface_impacts}
     $v.upstream_items=@(Arr $s.up_items|ForEach-Object {ItemView $_})
     if(@(Arr $s.ctx_items).Count){$v.context_items=@(Arr $s.ctx_items|ForEach-Object {ItemView $_})}
     $v.baselines=@(Arr $s.baselines|ForEach-Object {[ordered]@{file=$_.file;modules=@(Arr $_.modules);chapters=@(Arr $_.chapters)}})
@@ -586,6 +635,7 @@ function AiView($s){
         $pr=$s.previous_register
         $v.previous_register=[ordered]@{changes=@(Arr $pr.changes);questions=@(Arr $pr.questions);resolved=@(Arr $pr.resolved);allocations=@(Arr $pr.allocations)}
         $v.pr_answers=@(Arr $s.pr_answers);$v.inputs_revised=[bool]$s.inputs_revised
+        $v.revised_clauses=@($s.revised_clauses|Where-Object {$_}|Select-Object key,ref,text)
     }
     SelectTaskContext $v $s
 }
@@ -878,8 +928,7 @@ function BuildOutputs($snap,$reply,$scope){
         $null=& $refText $r "已解决 PR $($r.key)" $true
         if(!$oldQ.ContainsKey($r.key)){throw "resolved 引用了上一轮不存在的 PR：$($r.key)"}
         if($closed.ContainsKey($r.key) -or $open.ContainsKey($r.key)){throw "PR $($r.key) 不能同时为已解决和未决，或重复关闭"}
-        $hasAnswer=@($snap.pr_answers|Where-Object {$_ -and $_.key -ceq $r.key -and ![string]::IsNullOrWhiteSpace($_.answer)}).Count
-        if(!$hasAnswer -and !$snap.inputs_revised){throw "PR $($r.key) 无答复且输入未修订，不能关闭，请继续列入 questions"}
+        AssertClosure $snap $r
         $closed[$r.key]=$true
         & $mark $r.refs 'PR 已关闭' $r.key $r.reason
     }
@@ -952,6 +1001,9 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
     [void][IO.Directory]::CreateDirectory($stage)
     try{
         $review=RoundReview $rd $snap $reply $res.cr
+        $exceptions=@(ExceptionItems $snap $reply)
+        if($exceptions.Count){$review.sheets+=@(ExceptionSheet $exceptions)}
+        if($snap.project.engineering -or $snap.interface_impacts.Count){$review.sheets+=@(EngineeringSheet $snap.project.engineering $snap.interface_impacts)}
         WriteWorkbook (Join-Path $stage $crName) (@(
             @{name='概览';headers=@('项目','内容');widths=@(18,110);rows=$overview;keyBold=$true},
             (CrSheet $res.cr),
@@ -960,6 +1012,7 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
         if($res.pr.Count){WriteWorkbook (Join-Path $stage $prName) @(PrSheet $res.pr)}
         $reg=[ordered]@{case=$cfg.case;run=$run;how=$how;mode=$snap.mode;changes=$reply.changes;questions=$reply.questions;resolved=$reply.resolved;not_applicable=$res.na;allocations=@($res.alloc.Values);handoff=$reply.handoff}
         $reg.review_drafts=$review.drafts;$reg.review_set=$review.set;$reg.review_evidence=$review.evidence
+        $reg.exceptions=$exceptions;$reg.feedback=@(FeedbackItems $reply $Step)
         PutText (Join-Path $stage 'register.json') (JsonText $reg)
         [IO.File]::Move((Join-Path $stage $crName),(Join-Path $rd $crName))
         if($res.pr.Count){[IO.File]::Move((Join-Path $stage $prName),(Join-Path $rd $prName))}
@@ -967,6 +1020,7 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
     }finally{if(Test-Path -LiteralPath $stage){[IO.Directory]::Delete($stage,$true)}}
     "已完成 $($cfg.case) $run：CR $($res.cr.Count) 条（新增 $($st.adds)、变更 $($st.chgs)$(if($st.dels){"、废止 $($st.dels)"})；AI 置信度 高 $($c['高'])／中 $($c['中'])／低 $($c['低'])），未决 PR $($res.pr.Count) 个。"
     "  CR 表：runs\$($cfg.case)\$run\$crName（先看「概览」页）"
+    if($exceptions.Count){'另见 CR 表「例外审核」：排除或最终仍未覆盖的高风险项须填处理结论、依据及确认人；不重复签已有覆盖。'}
     if($res.pr.Count){
         "  PR 表：runs\$($cfg.case)\$run\$prName"
         "下一步：在 PR 表「项目方答复」「答复人」列作答，或更新输入，然后运行 $Tool run -Case $($cfg.case)。"
@@ -1119,6 +1173,7 @@ function MergeRound($rd){
     $open=@($reg.questions|Where-Object {$_})
     if($open.Count){throw "本轮仍有 $($open.Count) 个未决 PR（$((@($open|ForEach-Object key)) -join '、')）。请答复或更新输入后运行 run 进入下一轮；某个问题决定不在本 CR 处理时，可在 PR 表中答复「本 CR 不处理」，下一轮会将其关闭。"}
     CheckEditionEvidence $snap @{upstream=$UpSrc;context=$CtxSrc}
+    CheckClauseInputs $root $rd $snap
     CheckSourceDocs $snap.context $CtxSrc
     foreach($b in @($snap.upstream)){
         $path=$UpSrc.docs[$b.file]
@@ -1209,6 +1264,7 @@ function MergeRound($rd){
     $tracedNow=@{};foreach($l in $upAfter.Values){foreach($u in @($l)){$tracedNow[$u]=$true}}
     foreach($s in $snap.up_items){if($s.focus -and ($s.obsolete -or $s.nontrace) -and $tracedNow.ContainsKey($s.id)){throw "审核后仍追溯已废止或不再可追溯的 $($s.id)，请统一评审结论"}}
     $gapNow=@(Arr $snap.up_items|Where-Object {!$_.obsolete -and !$_.nontrace -and !$tracedNow.ContainsKey($_.id) -and @($res.na) -cnotcontains $_.id}|ForEach-Object id)
+    $decisions=@(ExceptionReview $crFile @(ExceptionItems $snap $reply) $gapNow -Require)
     # 引用检查（按审核后的内容）：被引用的条目合入后须仍有效、类型符合；被退回的新增条目不能被引用
     $final=@{};foreach($b in $BL.Values){if(!$b.obsolete){$final[$b.id]=$b.type}}
     foreach($it in $acc){if($it.op -ceq '废止'){$final.Remove($it.id)}elseif($it.op -ceq '新增'){$final[$it.id]=$it.type}}
@@ -1295,7 +1351,8 @@ function MergeRound($rd){
             foreach($it in $acc){if($it.op -ceq '新增'){$exRows+=[pscustomobject]@{id=$it.id;title=$it.title;doc=$it.doc;up=(IdList $it.upstream);chg='新增';chapter=$it.chapter}}}
             $exRows=@($exRows|Sort-Object @{e={'{0:D3}' -f [int]$rank[$_.doc]}},@{e={ChapterKey $_.chapter}},id)
             WriteWorkbook (Join-Path $out $exName) @(ExSheet @($exRows|ForEach-Object {,@($_.id,$_.title,$_.doc,$_.up,$_.chg,'','','','','','')}))
-            PutText (Join-Path $rd 'meta\execution.json') (JsonText ([ordered]@{rows=@($exRows|ForEach-Object {[ordered]@{id=$_.id;title=$_.title;doc=$_.doc;up=$_.up;chg=$_.chg}})}))
+            $pointPlan=@(EngineeringPointPlan $snap.project.engineering.points $acc $exRows)
+            PutText (Join-Path $rd 'meta\execution.json') (JsonText ([ordered]@{exceptions=$decisions;points=$pointPlan;rows=@($exRows|ForEach-Object {[ordered]@{id=$_.id;title=$_.title;doc=$_.doc;up=$_.up;chg=$_.chg}})}))
         }
         $md=@("# 合入说明｜$($cfg.case) $name（$StepTitle）",'',
             "- 生成时间：$((Get-Date).ToString('yyyy-MM-dd HH:mm'))",
@@ -1318,6 +1375,7 @@ function MergeRound($rd){
             }
         }
         if($res.na.Count){$md+=@('','## 不需要本步骤条目的上游条目','',"$($res.na -join '、')（理由见 CR 表「追溯」页）")}
+        foreach($x in $decisions){$md+="- 例外 $($x.id)：$($x.decision)；$($x.evidence)；确认人：$($x.reviewer)"}
         if($gapNow.Count){$md+=@('','## 追溯缺口','',"以下范围内的$($UpName)在合入后尚无$($Item)追溯：$($gapNow -join '、')。请确认是否不需要本步骤条目，或在后续 CR 中补充。")}
         if($IsTest){$md+=@('','## 测试执行','',"本 CR 需执行的用例 $($exRows.Count) 条（新增 $(@($exRows|Where-Object {$_.chg -ceq '新增'}).Count)、变更 $(@($exRows|Where-Object {$_.chg -ceq '变更'}).Count)、回归 $(@($exRows|Where-Object {$_.chg -ceq '回归'}).Count)），已列入 $exName。执行后在其中填写执行结果，运行 $Tool report -Case $($cfg.case) 生成测试报告。")}
         if($notes.Count){$md+=@('','## 提示','');foreach($n in ($notes|Select-Object -Unique)){$md+="- $n"}}
@@ -1326,7 +1384,7 @@ function MergeRound($rd){
             '2. 用新版文件替换项目库中的原文件，并按项目规定登记新的基线版本。之后的 CR 将基于新基线分析。',
             $(if($IsTest){"3. 按 $exName 执行测试并填写结果，运行 $Tool report -Case $($cfg.case) 生成测试报告。"}else{'3. 下游步骤可依据本 CR 的 CR 表做增量分析（同一 CR 编号；在下游步骤的配置中设置 cr_dir 时会自动找到本 CR 表）。'}))
         PutText (Join-Path $out '合入说明.md') (($md -join "`n")+"`n")
-        WriteReleaseRecord $rd $snap $crFile $reviewHash
+        WriteReleaseRecord $rd $snap $crFile $reviewHash $spec $acc
     }catch{[IO.Directory]::Delete($out,$true);throw}
     "已生成 $($cfg.case) $name 的合入结果：采纳 $($acc.Count) 条（退回 $($back.Count) 条），新版$($Item)基线 $($docRows.Count) 份。"
     foreach($x in $docRows){"  runs\$($cfg.case)\$name\合入\$($x[0])：新增 $($x[1])、变更 $($x[2])$(if($x[3]){"、废止 $($x[3])"})，合入后共 $($x[4]) 条"}
@@ -1341,8 +1399,10 @@ function ReportRound($rd){
     $xf=Join-Path $rd "合入\$exName"
     if(!(Test-Path -LiteralPath $xf)){throw "找不到 runs\$($cfg.case)\$name\合入\$($exName)：请先审核 CR 表并运行 $Tool merge -Case $($cfg.case)，再在生成的测试结果记录表中填写执行结果"}
     $executionHash=FileHash $xf
-    $exp=@((LoadJson (Join-Path $rd 'meta\execution.json')).rows|Where-Object {$_})
+    $execution=LoadJson (Join-Path $rd 'meta\execution.json')
+    $exp=@($execution.rows|Where-Object {$_})
     $snap=LoadJson (Join-Path $rd 'meta\snapshot.json');$reg=LoadJson (Join-Path $rd 'meta\register.json')
+    if($snap.project.engineering -and (ProjectSig $snap.project) -cne (ProjectSig $cfg)){throw '指定构建或工程清单与已审轮次不一致，请保留历史结果并重新分析审核'}
     $data=@(RecordRows $xf '测试结果' $exH|Where-Object {@($_.data.Values|Where-Object {$_.Trim()}).Count})
     if($data.Count -ne $exp.Count){throw "测试结果记录表的行数（$($data.Count)）与生成时（$($exp.Count)）不一致：请保留全部原始行，只填写执行结果相关列"}
     $res=@();$i=0
@@ -1356,23 +1416,28 @@ function ReportRound($rd){
         $res+=[pscustomobject]@{id=$e.id;title=$e.title;doc=$e.doc;up=@(SplitIds $e.up);chg=$e.chg;result=$rv;actual=$v['实际结果'].Trim();ver=$v['软件版本'].Trim();date=$v['执行日期'].Trim();who=$v['执行人'].Trim();note=$v['备注'].Trim()}
     }
     $cnt=[ordered]@{};foreach($x in $exValues){$cnt[$x]=@($res|Where-Object {$_.result -ceq $x}).Count}
-    $na=@{};foreach($x in @(Arr $reg.not_applicable)){$na[$x]=$true}
+    $na=@{};foreach($x in @(Arr $execution.exceptions)){$na[$x.id]=$x.decision}
     $executed=@($res|Where-Object {$_.result -cin @('通过','失败')})
     $vers=@($executed|ForEach-Object ver|Where-Object {$_}|Sort-Object -CaseSensitive -Unique)
+    $bundle=ReadEngineeringEvidence $rd
+    $engineering=EngineeringVerdicts $Step $snap.project.engineering $bundle $res $execution.points
     $cov=@(foreach($s in @(Arr $snap.up_items)){
         if(!$s.focus -or $s.obsolete){continue}
         $cs=@($res|Where-Object {$_.up -ccontains $s.id})
-        $vd=if(!$cs.Count){if($na.ContainsKey($s.id)){'不适用'}else{'无用例'}}elseif(@($cs|Where-Object {$_.result -ceq '失败'}).Count){'不通过'}elseif($vers.Count -gt 1 -or @($cs|Where-Object {$_.result -cne '通过' -or !$_.date -or !$_.ver}).Count){'未完成'}else{'通过'}
+        $vd=if(!$cs.Count){switch($na[$s.id]){'范围外'{'不适用'};'替代验证'{'替代验证'};'待验证'{'未完成'};default{'无用例'}}}elseif(@($cs|Where-Object {$_.result -ceq '失败'}).Count){'不通过'}elseif($vers.Count -gt 1 -or @($cs|Where-Object {$_.result -cne '通过' -or !$_.date -or !$_.ver}).Count){'未完成'}else{'通过'}
+        if($engineering.upstream[$s.id] -ceq '不通过'){$vd='不通过'}elseif($vd -ceq '通过' -and ($engineering.wrongBuild -or $engineering.upstream[$s.id] -ceq '未完成')){$vd='未完成'}
         [pscustomobject]@{id=$s.id;title=[string]$s.title;change=$(if($s.change){[string]$s.change.op}else{''});cases=(IdList @($cs|ForEach-Object id));verdict=$vd}
     })
-    $cv=[ordered]@{};foreach($x in '通过','不通过','未完成','无用例','不适用'){$cv[$x]=@($cov|Where-Object {$_.verdict -ceq $x}).Count}
+    $cv=[ordered]@{};foreach($x in '通过','不通过','未完成','无用例','不适用','替代验证'){$cv[$x]=@($cov|Where-Object {$_.verdict -ceq $x}).Count}
     $evidenceIssues=@()
+    $evidenceIssues+=@($engineering.issues)
+    if($snap.tool -cne $ToolVersion){$evidenceIssues+='历史执行集未按新版范围、排除与导入规则审核；不能作为新版通过结论'}
     if($vers.Count -gt 1){$evidenceIssues+="执行结果混用了软件版本：$($vers -join '、')，不能作为同一版本通过的证据"}
     $incomplete=@($executed|Where-Object {!$_.ver -or !$_.date}|ForEach-Object id)
     if($incomplete.Count){$evidenceIssues+="已执行但缺少版本或日期：$($incomplete -join '、')"}
-    $overall=if($cnt['失败'] -or $cv['不通过']){'不通过'}elseif($evidenceIssues.Count -or $cnt['阻塞'] -or $cnt['未执行'] -or $cv['未完成'] -or $cv['无用例']){'未完成'}elseif(!$executed.Count){'不适用'}else{'通过'}
+    $overall=if($cnt['失败'] -or $cv['不通过'] -or $engineering.upstream.ContainsValue('不通过')){'不通过'}elseif($evidenceIssues.Count -or $cnt['阻塞'] -or $cnt['未执行'] -or $cv['未完成'] -or $cv['无用例'] -or $na.ContainsValue('待验证')){'未完成'}elseif($cv['替代验证']){'含替代验证'}elseif(!$executed.Count){'不适用'}else{'通过'}
     $bad=@($res|Where-Object {$_.result -ceq '失败' -or $_.result -ceq '阻塞'})
-    $next=switch($overall){'通过'{'测试通过：请测试负责人确认报告后归档。'}'不通过'{'有失败用例：请分析原因、记录问题并重测。'}'不适用'{'本轮没有需要执行的用例，请测试负责人确认不适用范围。'}default{'请核对未完成的验证、需求覆盖及执行版本和日期，补齐后重新生成报告。'}}
+    $next=switch($overall){'通过'{'测试通过：请测试负责人确认报告后归档。'}'不通过'{'有失败用例或判定点：请分析原因、记录问题并重测。'}'不适用'{'本轮没有需要执行的用例，请测试负责人确认不适用范围。'}'含替代验证'{'按例外审核记录核对外部分析或评审证据，不作全量动态测试通过结论。'}default{'请核对未完成的验证、需求覆盖及执行版本和日期，补齐后重新生成报告。'}}
     $ov=@(
         @('CR 编号',"$($cfg.case)　第 $name 轮的合入结果"),@('步骤',$StepTitle),@('结论',$overall),
         @('执行情况',"共 $($res.Count) 条：通过 $($cnt['通过'])，失败 $($cnt['失败'])，阻塞 $($cnt['阻塞'])，未执行 $($cnt['未执行'])"),
@@ -1383,6 +1448,7 @@ function ReportRound($rd){
         @('下一步',$next)
     )
     if($evidenceIssues.Count){$ov+=,@('执行证据',($evidenceIssues -join '；'))}
+    $ov+=,@('证据边界',($engineering.lines -join "`n"))
     $dir=Join-Path $rd '报告';[void][IO.Directory]::CreateDirectory($dir)
     $rpName=OutName '测试报告' $name
     $staged=Join-Path $dir ('.report-'+[guid]::NewGuid().ToString('N')+'.xlsx')
@@ -1398,12 +1464,13 @@ function ReportRound($rd){
         foreach($x in $cov){$md+="| $($x.id) | $(MdCell $x.title) | $($x.change) | $($x.cases) | $($x.verdict) |"}
         if($bad.Count){$md+=@('','## 失败与阻塞','');foreach($x in $bad){$md+="- $($x.id) $($x.title)：$($x.result)$(if($x.actual){"；实际结果：$(MdCell $x.actual)"})$(if($x.note){"；备注：$(MdCell $x.note)"})"}}
         if($evidenceIssues.Count){$md+=@('','## 执行证据','')+$evidenceIssues}
+        $md+=@('','## 证据边界','')+$engineering.lines
         $md+=@('','## 下一步','',$next)
         $dst=Join-Path $dir $rpName
-        if((FileHash $xf) -cne $executionHash){throw '生成报告期间测试结果表被修改，请重新生成'}
+        if((FileHash $xf) -cne $executionHash -or (ReadEngineeringEvidence $rd).fingerprint -cne $bundle.fingerprint){throw '生成报告期间测试结果表或工程证据被修改，请重新生成'}
         if([IO.File]::Exists($dst)){[IO.File]::Copy($staged,$dst,$true)}else{[IO.File]::Move($staged,$dst)}
         PutText (Join-Path $dir '测试报告.md') (($md -join "`n")+"`n")
-        PutText (Join-Path $dir 'evidence.json') (JsonText ([ordered]@{execution_sha256=$executionHash;verdict=$overall}))
+        PutText (Join-Path $dir 'evidence.json') (JsonText ([ordered]@{policy=2;execution_sha256=$executionHash;engineering_sha256=$bundle.fingerprint;report_sha256=(FileHash $dst);verdict=$overall}))
     }finally{if([IO.File]::Exists($staged)){[IO.File]::Delete($staged)}}
     "已生成 $($cfg.case) $name 的测试报告：结论「$overall」；用例 $($res.Count) 条（通过 $($cnt['通过'])、失败 $($cnt['失败'])、阻塞 $($cnt['阻塞'])、未执行 $($cnt['未执行'])），$($UpName)覆盖 $($cov.Count) 条（通过 $($cv['通过'])）。"
     "  runs\$($cfg.case)\$name\报告\$rpName、测试报告.md"

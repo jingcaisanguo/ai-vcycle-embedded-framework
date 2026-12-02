@@ -1,5 +1,5 @@
 {
-  "code": "SWE6", "step": "SWE.6", "title": "软件合格性测试", "dir": "08_SWE6_VT", "script": "swe6.ps1", "skill": "swe6-qt", "version": "SWE6-v1",
+  "code": "SWE6", "step": "SWE.6", "title": "软件合格性测试", "dir": "08_SWE6_VT", "script": "swe6.ps1", "skill": "swe6-qt", "version": "SWE6-v2",
   "kind": "test", "item": "合格性测试用例", "sheet": "合格性测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "上游需求",
   "type_field": "", "baseline_template": "合格性测试规范_模板.xlsx",
   "fields": [

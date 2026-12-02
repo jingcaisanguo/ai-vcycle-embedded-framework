@@ -284,7 +284,16 @@ try{
         [void][IO.Directory]::CreateDirectory((Join-Path $ws "input\$case"));PutText (Join-Path $ws "input\$case\补充说明.txt") '项目方补充说明（自检构造）：已按 PR 的建议选项处理。'
         & $t pack -Case $case|Out-Null
         Check (Snap $ws 'r02').inputs_revised '未识别到输入修订'
-        SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') {param($r)foreach($x in $r.resolved){$x.reason='依据补充说明关闭（自检构造）。'}}
+        $note=@((Snap $ws 'r02').sources|Where-Object file -CEQ '补充说明.txt')[0]
+        SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') {param($r)foreach($x in $r.resolved){$x.refs+=@($note.ref);$x|Add-Member -NotePropertyName quote -NotePropertyValue $note.text}}
+        MustFail {& $t export -Case $case} '关联的修订依据' '无关资料不能关闭未答问题'
+        $extra=Join-Path $ws "input\$case\补充说明.txt"
+        $answers=(LoadJson (Join-Path $exRuns 'r02\reply.json')).resolved
+        PutText $extra ((@($answers|ForEach-Object {"$($_.key)：$($_.reason)"}) -join "`n"))
+        [IO.File]::Delete((Join-Path (RunDir $ws 'r02') 'reply.json'))
+        & $t run -Case $case|Out-Null
+        $candidates=(Snap $ws 'r02').revised_clauses
+        SetReply $ws 'r02' (Join-Path $exRuns 'r02\reply.json') {param($r)foreach($x in $r.resolved){$p=@($candidates|Where-Object {$_.key -ceq $x.key -and $_.text.Contains($x.key)})[0];$x.refs+=@($p.ref);$x|Add-Member -NotePropertyName quote -NotePropertyValue $p.text}}
         & $t export -Case $case|Out-Null
     }
 

@@ -1,5 +1,5 @@
 {
-  "code": "SYS3", "step": "SYS.3", "title": "系统架构设计", "dir": "02_SYS3_ARCH", "script": "sys3.ps1", "skill": "sys3-arch", "version": "SYS3-v1",
+  "code": "SYS3", "step": "SYS.3", "title": "系统架构设计", "dir": "02_SYS3_ARCH", "script": "sys3.ps1", "skill": "sys3-arch", "version": "SYS3-v2",
   "kind": "design", "item": "系统架构条目", "sheet": "系统架构", "id_col": "系统架构ID", "cr_id_col": "系统架构ID", "up_col": "上游需求",
   "type_field": "类型", "baseline_template": "系统架构基线_模板.xlsx",
   "fields": [

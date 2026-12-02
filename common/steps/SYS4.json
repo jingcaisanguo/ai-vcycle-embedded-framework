@@ -1,5 +1,5 @@
 {
-  "code": "SYS4", "step": "SYS.4", "title": "系统集成测试", "dir": "09_SYS4_IT", "script": "sys4.ps1", "skill": "sys4-it", "version": "SYS4-v1",
+  "code": "SYS4", "step": "SYS.4", "title": "系统集成测试", "dir": "09_SYS4_IT", "script": "sys4.ps1", "skill": "sys4-it", "version": "SYS4-v2",
   "kind": "test", "item": "系统集成测试用例", "sheet": "系统集成测试", "id_col": "用例ID", "cr_id_col": "用例ID", "up_col": "上游架构",
   "type_field": "", "baseline_template": "系统集成测试规范_模板.xlsx",
   "fields": [

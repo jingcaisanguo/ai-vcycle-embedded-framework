@@ -35,12 +35,20 @@ function SourceConfig($c,$key,$label,$fmt){
             $exc[$p.Name]=@(Arr $p.Value|ForEach-Object {([string]$_).Trim()}|Where-Object {$_})
         }
     }
-    [pscustomobject]@{key=$key;label=$label;fmt=$fmt;dir=$dir;docs=$docs;prefixes=$pre;crDir=$crDir;exclude=$exc;previousDir=$previous}
+    $attributes=@(Arr $fmt.business_attributes)
+    if($c.PSObject.Properties['business_attributes']){
+        if($c.business_attributes -isnot [array] -or @($c.business_attributes|Where-Object {$_ -isnot [string] -or !($_.Trim())}).Count){throw "$key.business_attributes 须为业务列名数组"}
+        $attributes=@($c.business_attributes|ForEach-Object {$_.Trim()})
+    }
+    if(@($attributes|Select-Object -Unique).Count -ne $attributes.Count -or @($attributes|Where-Object {@(FmtCols $fmt) -contains $_}).Count){throw "$key.business_attributes 不得重复或与固定列同名"}
+    [pscustomobject]@{key=$key;label=$label;fmt=$fmt;dir=$dir;docs=$docs;prefixes=$pre;crDir=$crDir;exclude=$exc;previousDir=$previous;businessAttributes=$attributes}
 }
 
 function InScope($src,$id){!$src.prefixes.Count -or [bool]@($src.prefixes|Where-Object {$id.StartsWith($_,[StringComparison]::Ordinal)}).Count}
 
-function ReadSourceEdition($src,[switch]$Previous){
+function RowFingerprint($cells){HashText (CJ @($cells.Keys|Sort-Object {ColumnIndex $_}|ForEach-Object {if(([string]$cells[$_]).Length){"$_=$($cells[$_])"}}))}
+
+function ReadSourceEdition($src,[switch]$Previous,[switch]$RowHashes){
     $fmt=$src.fmt;$cols=@(FmtCols $fmt);$items=New-Object 'System.Collections.Generic.List[object]';$list=@();$seen=@{}
     $fnames=@($fmt.fields|ForEach-Object {[string]$_.name});$tf=[string]$fmt.type_field
     $mainName=[string](@($fmt.fields|Where-Object {$_.main})[0].name)
@@ -54,11 +62,12 @@ function ReadSourceEdition($src,[switch]$Previous){
             if($got -cne $cols[$i]){throw "$($src.label)基线 $name 不是 $($fmt.step) 标准格式：工作表「$($fmt.sheet)」第 1 行 A–$(ColumnName $cols.Count) 列应依次为 $($cols -join '、')，$($col)1 现为「$got」"}
         }
         $extraCols=[ordered]@{}
-        if($src.previousDir){
+        if($src.businessAttributes.Count){
             foreach($col in $hdr.cells.Keys){
                 if((ColumnIndex $col) -le $cols.Count){continue}
                 $h=([string]$hdr.cells[$col]).Trim()
-                if(!$h -or $cols -contains $h -or $extraCols.Contains($h)){throw "$name 的扩展列须有唯一表头：$col"}
+                if($src.businessAttributes -cnotcontains $h){continue}
+                if($extraCols.Contains($h)){throw "$name 的业务属性列重复：$h"}
                 $extraCols[$h]=$col
             }
         }
@@ -77,10 +86,11 @@ function ReadSourceEdition($src,[switch]$Previous){
                 if($src.previousDir){throw "$name 第 $($r.row) 行 $id 的「$mainName」为空，不能可靠地比较基线"}
                 Warn "$($src.label)基线 $name 第 $($r.row) 行：$id 的「$mainName」为空，已跳过";continue
             }
-            if(!(InScope $src $id)){continue}
+            if(!(InScope $src $id) -and !($src.impactInterfaces -and $fm[$tf] -ceq '接口')){continue}
             if($seen.ContainsKey($id)){throw "$($src.label) ID 重复：$id（$name 第 $($r.row) 行；另见 $($seen[$id])）"}
             $seen[$id]="$name 第 $($r.row) 行";$n++
             $it=[ordered]@{id=$id;file=$name;chapter=$v[0];title=$v[1]}
+            if($RowHashes){$it.row_hash=RowFingerprint $r.cells}
             if($tf){$it.type=$fm[$tf]}
             $it.fields=$fm
             if($extraCols.Count){
@@ -206,6 +216,7 @@ function TaskSnapshotJson($snap,$refColumns){
 function SelectTaskContext($view,$snap){
     if(!$snap.context_index.Count){return $view}
     $hidden=@{};foreach($id in $snap.context_index){$hidden[$id]=$true}
+    if($view.revised_clauses){$view.revised_clauses=@($view.revised_clauses|Where-Object {!$hidden.ContainsKey($_.ref)})}
     $sets=@('system_requirements','upstream_items','baseline','context_items')|Where-Object {$view.Contains($_)}
     $short=0
     foreach($set in $sets){

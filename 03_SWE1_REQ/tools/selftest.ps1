@@ -211,7 +211,7 @@ try{
     Copy-Item -Path (Join-Path $ex 'input-修订后\CR-DEMO-01\*') -Destination (Join-Path $ws 'input\CR-DEMO-01')
     & $t pack -Case $case|Out-Null
     Check (Snap $ws 'r02').inputs_revised '未识别到输入修订'
-    SetReply $ws 'r02' $src2 {param($r)foreach($x in $r.resolved){$x.reason='依据修订后的接口信号清单 V1.3（新增 WiperIntKnobPos）关闭。'}}
+    SetReply $ws 'r02' $src2 {param($r)foreach($x in $r.resolved){$x.reason='依据修订后的接口信号清单 V1.3（新增 WiperIntKnobPos）关闭。';$x.refs+=@('D01-R0016');$x|Add-Member -NotePropertyName quote -NotePropertyValue '信号名：WiperIntKnobPos'}}
     & $t export -Case $case|Out-Null
     Same (CrRows (Join-Path (RunDir $ws 'r02') 'CR_CR-DEMO-01_r02.xlsx') @('依据来源')) (CrRows $r2Ex @('依据来源')) '方式 B 的第 2 轮 CR 表'
 

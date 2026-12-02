@@ -17,7 +17,6 @@ if($PSVersionTable.PSEdition -eq 'Core'){
     exit $LASTEXITCODE
 }
 $root=$PSScriptRoot
-$ToolVersion='SWE1-v1'
 $common=Join-Path (Split-Path $root -Parent) 'common'
 if(!(Test-Path -LiteralPath (Join-Path $common 'OfficeXml.ps1'))){throw "找不到共用工具目录 $common。复制本步骤目录时，请连同仓库根目录下的 common 目录一起复制（与步骤目录同级）。"}
 . (Join-Path $common 'OfficeXml.ps1')
@@ -26,6 +25,7 @@ if(!(Test-Path -LiteralPath (Join-Path $common 'OfficeXml.ps1'))){throw "找不�
 . (Join-Path $common 'StepCore.ps1')
 . (Join-Path $common 'Release.ps1')
 . (Join-Path $common 'Sources.ps1')
+$ToolVersion=(StepSpec SWE1).version
 $root=StepDataRoot $PSScriptRoot $Workspace
 $crH=@('CR编号','轮次','条目键','操作','AI置信度','模块','基线文档','章节号','软件需求ID','需求标题','变更前内容','新增或变更后内容','变更前验收准则','验收准则','变更前上游需求','上游系统需求','需求属性','变更理由','影响分析','审核关注点','依据来源','评审结论','评审意见','评审人')
 $crW=@(16,8,22,8,10,10,22,9,22,22,46,52,36,40,22,22,24,36,30,30,44,14,30,12)
@@ -89,6 +89,7 @@ function AiView($s){
         $pr=$s.previous_register
         $v.previous_register=[ordered]@{changes=@(Arr $pr.changes);questions=@(Arr $pr.questions);resolved=@(Arr $pr.resolved);allocations=@(Arr $pr.allocations)}
         $v.pr_answers=@(Arr $s.pr_answers);$v.inputs_revised=[bool]$s.inputs_revised
+        $v.revised_clauses=@($s.revised_clauses|Where-Object {$_}|Select-Object key,ref,text)
     }
     SelectTaskContext $v $s
 }
@@ -265,6 +266,7 @@ function PackRound{
 
     # 上游：系统需求基线
     $up=ReadUpstream;$sysMap=@{};foreach($s in $up.items){$sysMap[$s.id]=$s}
+    if($cfg.engineering){CheckEngineeringScope $cfg.engineering $sysMap @() 'SWE1'}
     if(!$up.items.Count){throw "系统需求基线中没有属于本软件范围的需求（upstream.prefixes：$(if($upPrefixes.Count){$upPrefixes -join '、'}else{'全部'})）"}
     $upSig=(@($up.docs|ForEach-Object {"$($_.file)|$($_.sha256)"}) -join "`n")
 
@@ -450,6 +452,7 @@ function PackRound{
     $proj=[ordered]@{};foreach($x in $cfg.PSObject.Properties){if($x.Name -cne 'ai'){$proj[$x.Name]=$x.Value}}
     $snap=[ordered]@{tool=$ToolVersion;project=$proj;run=$runName;previous=$prevName;mode=$mode;cr_tables=$crTables;upstream=$up.docs;system=$system;baselines=$docList;baseline=$baseline;files=$files;sources=$sources;warnings=@($Sys2Warnings);prompt_files=$promptFiles;reserved=$reserved;previous_register=$prior;pr_answers=$answers;inputs_revised=$revised}
     if($arch){$snap.architecture=$arch.docs}
+    if($prevName){$snap.revised_clauses=@(RevisedClauses $old $snap)}
     $snapRaw=TaskSnapshotJson $snap @{};$token=HashText $snapRaw
     $meta=Join-Path $rd 'meta';[void][IO.Directory]::CreateDirectory($meta)
     PutText (Join-Path $meta 'snapshot.json') $snapRaw
@@ -693,8 +696,7 @@ function BuildOutputs($snap,$reply,$scope){
         $null=& $refText $r "已解决 PR $($r.key)" $true
         if(!$oldQ.ContainsKey($r.key)){throw "resolved 引用了上一轮不存在的 PR：$($r.key)"}
         if($closed.ContainsKey($r.key) -or $open.ContainsKey($r.key)){throw "PR $($r.key) 不能同时为已解决和未决，或重复关闭"}
-        $hasAnswer=@($snap.pr_answers|Where-Object {$_ -and $_.key -ceq $r.key -and ![string]::IsNullOrWhiteSpace($_.answer)}).Count
-        if(!$hasAnswer -and !$snap.inputs_revised){throw "PR $($r.key) 无答复且输入未修订，不能关闭，请继续列入 questions"}
+        AssertClosure $snap $r
         $closed[$r.key]=$true
         & $mark $r.refs 'PR 已关闭' $r.key $r.reason
     }
@@ -757,6 +759,8 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
     [void][IO.Directory]::CreateDirectory($stage)
     try{
         $review=RoundReview $rd $snap $reply $res.cr
+        $exceptions=@(ExceptionItems $snap $reply)
+        if($exceptions.Count){$review.sheets+=@(ExceptionSheet $exceptions)}
         WriteWorkbook (Join-Path $stage $crName) (@(
             @{name='概览';headers=@('项目','内容');widths=@(16,110);rows=$overview;keyBold=$true},
             (CrSheet $res.cr),
@@ -765,6 +769,7 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
         if($res.pr.Count){WriteWorkbook (Join-Path $stage $prName) @(PrSheet $res.pr)}
         $reg=[ordered]@{case=$cfg.case;run=$run;how=$how;mode=$snap.mode;changes=$reply.changes;questions=$reply.questions;resolved=$reply.resolved;not_applicable=$res.na;allocations=@($res.alloc.Values);handoff=$reply.handoff}
         $reg.review_drafts=$review.drafts;$reg.review_set=$review.set;$reg.review_evidence=$review.evidence
+        $reg.exceptions=$exceptions;$reg.feedback=@(FeedbackItems $reply 'SWE1')
         PutText (Join-Path $stage 'register.json') (JsonText $reg)
         [IO.File]::Move((Join-Path $stage $crName),(Join-Path $rd $crName))
         if($res.pr.Count){[IO.File]::Move((Join-Path $stage $prName),(Join-Path $rd $prName))}
@@ -772,6 +777,7 @@ function WriteOutputs($rd,$snap,$reply,$res,$how){
     }finally{if(Test-Path -LiteralPath $stage){[IO.Directory]::Delete($stage,$true)}}
     "已完成 $($cfg.case) $run：CR $($res.cr.Count) 条（新增 $($st.adds)、变更 $($st.chgs)$(if($st.dels){"、废止 $($st.dels)"})；AI 置信度 高 $($c['高'])／中 $($c['中'])／低 $($c['低'])），未决 PR $($res.pr.Count) 个。"
     "  CR 表：runs\$($cfg.case)\$run\$crName（先看「概览」页）"
+    if($exceptions.Count){'另见 CR 表「例外审核」：排除或最终仍未覆盖的高风险项须由负责人确认。'}
     if($res.pr.Count){
         "  PR 表：runs\$($cfg.case)\$run\$prName"
         "下一步：在 PR 表「项目方答复」「答复人」列作答，或更新 input\$($cfg.case)\ 中的资料，然后运行 .\swe1.ps1 run -Case $($cfg.case)。"
@@ -909,6 +915,7 @@ function MergeRound($rd){
     $open=@($reg.questions|Where-Object {$_})
     if($open.Count){throw "本轮仍有 $($open.Count) 个未决 PR（$((@($open|ForEach-Object key)) -join '、')）。请答复或更新输入后运行 run 进入下一轮；某个问题决定不在本 CR 处理时，可在 PR 表中答复「本 CR 不处理」，下一轮会将其关闭。"}
     CheckEditionEvidence $snap @{upstream=$UpSrc;architecture=$archSrc}
+    CheckClauseInputs $root $rd $snap
     CheckSourceDocs $snap.architecture $archSrc
     foreach($b in @($snap.upstream)){
         $path=$upDocs[$b.file]
@@ -994,6 +1001,7 @@ function MergeRound($rd){
     $tracedNow=@{};foreach($l in $upAfter.Values){foreach($u in @($l)){$tracedNow[$u]=$true}}
     foreach($s in $snap.system){if($s.focus -and ($s.obsolete -or $s.allocation.status -ceq '其他软件') -and $tracedNow.ContainsKey($s.id)){throw "审核结果保留了对已废止或已分配给其他软件的 $($s.id) 的追溯，请统一评审结论"}}
     $gapNow=@(Arr $snap.system|Where-Object {!$_.obsolete -and $_.allocation.status -cne '其他软件' -and !$tracedNow.ContainsKey($_.id) -and @($res.na) -cnotcontains $_.id}|ForEach-Object id)
+    $decisions=@(ExceptionReview $crFile @(ExceptionItems $snap $reply) $gapNow -Require)
     [void][IO.Directory]::CreateDirectory($out)
     $notes=@();$docRows=@();$chDone=@()
     try{
@@ -1061,6 +1069,7 @@ function MergeRound($rd){
             }
         }
         if($res.na.Count){$md+=@('','## 不适用于本软件的系统需求','',"$($res.na -join '、')（理由见 CR 表「追溯」页）")}
+        foreach($x in $decisions){$md+="- 例外 $($x.id)：$($x.decision)；$($x.evidence)；确认人：$($x.reviewer)"}
         if($gapNow.Count){$md+=@('','## 追溯缺口','',"以下范围内的系统需求在合入后尚无软件需求追溯：$($gapNow -join '、')。请确认是否不适用于本软件，或在后续 CR 中补充。")}
         if($notes.Count){$md+=@('','## 提示','');foreach($n in ($notes|Select-Object -Unique)){$md+="- $n"}}
         $md+=@('','## 下一步','',
@@ -1068,7 +1077,7 @@ function MergeRound($rd){
             '2. 用新版文件替换需求库中的原文件。',
             '3. 按项目规定登记新的软件需求基线版本。之后的 CR 将基于新基线分析；软件架构（SWE.2）和软件合格性测试（SWE.6）可依据本合入说明中的条目做增量更新。')
         PutText (Join-Path $out '合入说明.md') (($md -join "`n")+"`n")
-        WriteReleaseRecord $rd $snap $crFile $reviewHash
+        WriteReleaseRecord $rd $snap $crFile $reviewHash (StepSpec SWE1) $acc
     }catch{[IO.Directory]::Delete($out,$true);throw}
     "已生成 $($cfg.case) $name 的合入结果：采纳 $($acc.Count) 条（退回 $($back.Count) 条），新版软件需求基线 $($docRows.Count) 份。"
     foreach($x in $docRows){"  runs\$($cfg.case)\$name\合入\$($x[0])：新增 $($x[1])、变更 $($x[2])$(if($x[3]){"、废止 $($x[3])"})，合入后共 $($x[4]) 条需求"}

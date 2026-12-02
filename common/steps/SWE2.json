@@ -1,5 +1,5 @@
 {
-  "code": "SWE2", "step": "SWE.2", "title": "软件架构设计", "dir": "04_SWE2_ARCH", "script": "swe2.ps1", "skill": "swe2-arch", "version": "SWE2-v1",
+  "code": "SWE2", "step": "SWE.2", "title": "软件架构设计", "dir": "04_SWE2_ARCH", "script": "swe2.ps1", "skill": "swe2-arch", "version": "SWE2-v2",
   "kind": "design", "item": "软件架构条目", "sheet": "软件架构", "id_col": "软件架构ID", "cr_id_col": "软件架构ID", "up_col": "上游需求",
   "type_field": "类型", "baseline_template": "软件架构基线_模板.xlsx",
   "fields": [
